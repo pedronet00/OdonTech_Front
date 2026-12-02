@@ -24,6 +24,8 @@ interface LoginResponse {
   expiresAt: string;
   paymentLink?: string | null;
   subscriptionStatus?: string | null;
+  /** Trial acabou e falta o CPF/CNPJ: os tokens vêm, mas o app fica bloqueado até informar o documento. */
+  documentoPendente?: boolean;
 }
 
 interface AuthContextType {

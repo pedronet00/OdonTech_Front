@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from './presentation/components/Layout';
 import { Login } from './presentation/pages/Login';
@@ -12,6 +12,8 @@ import { Finance } from './presentation/pages/Finance';
 import { Professionals } from './presentation/pages/Professionals';
 import { Settings } from './presentation/pages/Settings';
 import { Profile } from './presentation/pages/Profile';
+import { DocumentoPendente } from './presentation/pages/DocumentoPendente';
+import { obterMinhaAssinatura } from './infrastructure/api/assinaturaService';
 import { AuthProvider, useAuth } from './application/contexts/AuthContext';
 import { Toaster } from 'react-hot-toast';
 
@@ -24,6 +26,32 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
 function ProfissionalRoute({ children }: { children: React.ReactNode }) {
   const { isSecretaria } = useAuth();
   return isSecretaria ? <Navigate to="/agenda" replace /> : children;
+}
+
+/**
+ * Ao abrir o app, o profissional consulta /minha uma vez (funciona mesmo com a clínica bloqueada).
+ * Se o trial acabou e só falta o CPF/CNPJ, vai para /documento-pendente em vez do app.
+ */
+function AssinaturaGuard({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const isProfissional = user?.perfil?.toLowerCase() === 'profissional';
+  const [estado, setEstado] = useState<'verificando' | 'liberado' | 'aguardandoDocumento'>(
+    isProfissional ? 'verificando' : 'liberado'
+  );
+
+  useEffect(() => {
+    if (!isProfissional) return;
+    let ativo = true;
+    obterMinhaAssinatura()
+      .then(a => { if (ativo) setEstado(a.aguardandoDocumento ? 'aguardandoDocumento' : 'liberado'); })
+      // Se a consulta falhar, não trava o app: as rotas continuam respondendo como antes.
+      .catch(err => { console.error('Erro ao verificar assinatura:', err); if (ativo) setEstado('liberado'); });
+    return () => { ativo = false; };
+  }, [isProfissional]);
+
+  if (estado === 'aguardandoDocumento') return <Navigate to="/documento-pendente" replace />;
+  if (estado === 'verificando') return null;
+  return children;
 }
 
 function HomeRedirect() {
@@ -42,7 +70,9 @@ function App() {
           <Route path="/registro" element={<RegistroClinica />} />
           <Route path="/cadastro-integrado/:guid" element={<CadastroIntegrado />} />
 
-          <Route path="/" element={<PrivateRoute><Layout /></PrivateRoute>}>
+          <Route path="/documento-pendente" element={<PrivateRoute><DocumentoPendente /></PrivateRoute>} />
+
+          <Route path="/" element={<PrivateRoute><AssinaturaGuard><Layout /></AssinaturaGuard></PrivateRoute>}>
             <Route index element={<HomeRedirect />} />
             <Route path="pacientes" element={<Patients />} />
             <Route path="prontuarios/:id" element={<Records />} />

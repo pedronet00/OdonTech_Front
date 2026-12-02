@@ -39,3 +39,9 @@ export const applyCnpjMask = (value: string) => {
     .replace(/(\d{4})(\d{1,2})/, '$1-$2') // insert dash after 12th digit
     .replace(/(-\d{2})\d+?$/, '$1'); // prevent typing more than 14 digits
 };
+
+/** CPF enquanto houver até 11 dígitos; CNPJ a partir do 12º (máximo 14). */
+export const applyCpfCnpjMask = (value: string) => {
+  const digits = value.replace(/\D/g, '').slice(0, 14);
+  return digits.length <= 11 ? applyCpfMask(digits) : applyCnpjMask(digits);
+};

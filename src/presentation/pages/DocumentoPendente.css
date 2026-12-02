@@ -1,0 +1,95 @@
+.doc-pendente-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg-main);
+}
+
+.doc-pendente-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 40px 36px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.doc-pendente-logo {
+  height: 36px;
+  align-self: center;
+  margin-bottom: 8px;
+}
+
+.doc-pendente-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(217, 119, 6, 0.12);
+  color: var(--warning);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+}
+
+.doc-pendente-card h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--text-main);
+}
+
+.doc-pendente-desc {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.doc-pendente-status,
+.doc-pendente-aviso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.doc-pendente-aviso {
+  color: var(--warning);
+}
+
+.doc-pendente-spin {
+  animation: docPendenteSpin 1s linear infinite;
+}
+
+@keyframes docPendenteSpin {
+  to { transform: rotate(360deg); }
+}
+
+.doc-pendente-sair {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.doc-pendente-sair:hover {
+  color: var(--text-main);
+}

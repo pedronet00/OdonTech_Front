@@ -1,23 +1,17 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Building2, User, CreditCard, ArrowRight, ArrowLeft,
-  CheckCircle2, AlertCircle, Eye, EyeOff, Users, UserCheck,
-  Check, X, Loader2, Shield, CalendarCheck, BarChart3
+  CheckCircle2, AlertCircle, Eye, EyeOff,
+  Loader2, Shield, CalendarCheck, BarChart3
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE_URL } from '../../infrastructure/config/api';
-import { applyPhoneMask, applyCnpjMask, applyCroMask } from '../../utils/masks';
+import { applyPhoneMask } from '../../utils/masks';
+import { Periodicidade, parsePeriodicidade, type Plano } from '../../domain/models/types';
+import { PeriodicidadeSelector } from '../components/PeriodicidadeSelector';
 import { RegistroSucesso } from './RegistroSucesso';
 import './RegistroClinica.css';
-
-interface Plano {
-  id: string;
-  nome: string;
-  precoMensal: number;
-  limiteProfissionais: number;
-  limitePacientes: number;
-  permiteAutocadastroPaciente: boolean;
-}
 
 function getPasswordStrength(password: string): { level: number; label: string; key: string } {
   let score = 0;
@@ -33,6 +27,7 @@ function getPasswordStrength(password: string): { level: number; label: string; 
 }
 
 export function RegistroClinica() {
+  const [searchParams] = useSearchParams();
 
   const [currentStep, setCurrentStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -40,21 +35,23 @@ export function RegistroClinica() {
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Planos
-  const [planos, setPlanos] = useState<Plano[]>([]);
+  // Plano único; o cliente escolhe só a periodicidade. Links externos podem
+  // pré-selecionar com ?periodicidade=1|6|12 (padrão: Anual).
+  const [plano, setPlano] = useState<Plano | null>(null);
   const [planosLoading, setPlanosLoading] = useState(true);
+  const [periodicidade, setPeriodicidade] = useState<Periodicidade>(
+    () => parsePeriodicidade(searchParams.get('periodicidade')) ?? Periodicidade.Anual
+  );
 
   // Form data
   const [formData, setFormData] = useState({
     // Clínica
     clinicaNome: '',
-    clinicaCnpj: '',
     clinicaTelefone: '',
     // Responsável
     nome: '',
     email: '',
     senha: '',
-    cro: '',
     // Plano
     planoId: ''
   });
@@ -64,11 +61,6 @@ export function RegistroClinica() {
     { number: 2, label: 'Responsável', icon: User },
   ];
   const lastStep = steps.length;
-
-  const handleCnpjChange = (value: string) => {
-    const cnpjClean = value.replace(/\D/g, '').slice(0, 14);
-    handleChange('clinicaCnpj', cnpjClean);
-  };
 
   // Fetch planos on mount
   useEffect(() => {
@@ -80,8 +72,16 @@ export function RegistroClinica() {
     try {
       const response = await fetch(`${API_BASE_URL}/Planos`);
       const result = await response.json();
-      if (result.isSuccess && result.data) {
-        setPlanos(result.data);
+      const planoAtivo: Plano | undefined = result.isSuccess && Array.isArray(result.data) ? result.data[0] : undefined;
+      if (planoAtivo) {
+        setPlano(planoAtivo);
+        setFormData(prev => ({ ...prev, planoId: planoAtivo.id }));
+        // Se a periodicidade pedida não estiver entre os preços do plano, usa a primeira disponível.
+        if (planoAtivo.precos?.length) {
+          setPeriodicidade(atual =>
+            planoAtivo.precos.some(p => p.meses === atual) ? atual : planoAtivo.precos[0].meses
+          );
+        }
       } else {
         toast.error('Erro ao carregar planos disponíveis.');
       }
@@ -103,18 +103,15 @@ export function RegistroClinica() {
     switch (step) {
       case 1: {
         if (!formData.clinicaNome.trim()) { setError('Informe o nome da clínica.'); return false; }
-        const cnpjClean = formData.clinicaCnpj.replace(/\D/g, '');
-        if (cnpjClean.length !== 14) { setError('CNPJ inválido. Deve conter 14 dígitos.'); return false; }
         const phoneClean = formData.clinicaTelefone.replace(/\D/g, '');
         if (phoneClean.length < 10) { setError('Telefone inválido.'); return false; }
-        if (!formData.planoId) { setError('Selecione um plano.'); return false; }
+        if (!formData.planoId) { setError('Não foi possível carregar o plano. Recarregue a página.'); return false; }
         return true;
       }
       case 2: {
         if (!formData.nome.trim()) { setError('Informe o nome do responsável.'); return false; }
         if (!formData.email.trim() || !/\S+@\S+\.\S+/.test(formData.email)) { setError('Email inválido.'); return false; }
         if (formData.senha.length < 6) { setError('A senha deve ter no mínimo 6 caracteres.'); return false; }
-        if (!formData.cro.trim()) { setError('Informe o CRO.'); return false; }
         return true;
       }
       default: return true;
@@ -141,13 +138,12 @@ export function RegistroClinica() {
 
     const payload = {
       clinicaNome: formData.clinicaNome.trim(),
-      clinicaCnpj: formData.clinicaCnpj.replace(/\D/g, ''),
       clinicaTelefone: formData.clinicaTelefone.replace(/\D/g, ''),
       nome: formData.nome.trim(),
       email: formData.email.trim(),
       senha: formData.senha,
-      cro: formData.cro.trim(),
-      planoId: formData.planoId
+      planoId: formData.planoId,
+      periodicidade
     };
 
     try {
@@ -288,17 +284,7 @@ export function RegistroClinica() {
                       maxLength={100}
                     />
                   </div>
-                  <div className="registro-form-group">
-                    <label>CNPJ <span className="required">*</span></label>
-                    <input
-                      type="text"
-                      placeholder="00.000.000/0000-00"
-                      value={applyCnpjMask(formData.clinicaCnpj)}
-                      onChange={e => handleCnpjChange(e.target.value)}
-                      maxLength={18}
-                    />
-                  </div>
-                  <div className="registro-form-group">
+                  <div className="registro-form-group full-width">
                     <label>Telefone <span className="required">*</span></label>
                     <input
                       type="text"
@@ -329,7 +315,7 @@ export function RegistroClinica() {
                       maxLength={100}
                     />
                   </div>
-                  <div className="registro-form-group">
+                  <div className="registro-form-group full-width">
                     <label>Email <span className="required">*</span></label>
                     <input
                       type="email"
@@ -337,16 +323,6 @@ export function RegistroClinica() {
                       value={formData.email}
                       onChange={e => handleChange('email', e.target.value)}
                       maxLength={100}
-                    />
-                  </div>
-                  <div className="registro-form-group">
-                    <label>CRO <span className="required">*</span></label>
-                    <input
-                      type="text"
-                      placeholder="Número do CRO"
-                      value={applyCroMask(formData.cro)}
-                      onChange={e => handleChange('cro', e.target.value)}
-                      maxLength={15}
                     />
                   </div>
                   <div className="registro-form-group full-width">
@@ -400,50 +376,26 @@ export function RegistroClinica() {
               </>
             )}
 
-            {/* Step 1 (cont.): Plano */}
+            {/* Step 1 (cont.): Periodicidade */}
             {currentStep === 1 && (
               <>
                 <div className="registro-section-title" style={{ marginTop: '24px' }}>
-                  <CreditCard size={20} /> Escolha seu Plano
+                  <CreditCard size={20} /> Escolha o melhor plano para você:
                 </div>
                 {planosLoading ? (
                   <div className="registro-loading">
                     <div className="spinner" />
                     <span>Carregando planos...</span>
                   </div>
+                ) : plano?.precos?.length ? (
+                  <PeriodicidadeSelector
+                    precos={plano.precos}
+                    value={periodicidade}
+                    onChange={setPeriodicidade}
+                    aviso="Nenhum cartão de crédito é necessário para se cadastrar."
+                  />
                 ) : (
-                  <div className="planos-grid">
-                    {planos.map(plano => (
-                      <div
-                        key={plano.id}
-                        className={`plano-card ${formData.planoId === plano.id ? 'selected' : ''}`}
-                        onClick={() => handleChange('planoId', plano.id)}
-                      >
-                        <span className="plano-nome">{plano.nome}</span>
-                        <span className="plano-preco">
-                          R$ {plano.precoMensal.toFixed(2).replace('.', ',')}
-                          <span>/mês</span>
-                        </span>
-                        <ul className="plano-features">
-                          <li>
-                            <Users size={14} color="var(--primary)" />
-                            Até {plano.limiteProfissionais} profissionais
-                          </li>
-                          <li>
-                            <UserCheck size={14} color="var(--primary)" />
-                            Até {plano.limitePacientes} pacientes
-                          </li>
-                          <li>
-                            {plano.permiteAutocadastroPaciente
-                              ? <Check size={14} color="var(--success)" />
-                              : <X size={14} color="var(--text-muted)" />
-                            }
-                            Autocadastro de paciente
-                          </li>
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
+                  <p className="input-hint">Não foi possível carregar os preços do plano.</p>
                 )}
               </>
             )}

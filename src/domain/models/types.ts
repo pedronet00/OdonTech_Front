@@ -347,6 +347,8 @@ export interface Profissional {
   email: string;
   cro: string;
   clinicaId: string;
+  /** Inativo não acessa o sistema, não conta na cobrança e não pode receber agendamentos. */
+  ativo: boolean;
 }
 
 /** Usuário logado, como devolvido por GET /perfil. */
@@ -423,3 +425,96 @@ export interface ArquivoPaciente {
   tipo: string; // The API might return the string name
   dataCriacao: string;
 }
+
+/* ==================== Planos e Assinatura ==================== */
+
+/** Periodicidade de cobrança. O valor é o número de meses, e é o que se envia à API. */
+export const Periodicidade = {
+  Mensal: 1,
+  Semestral: 6,
+  Anual: 12
+} as const;
+
+export type Periodicidade = typeof Periodicidade[keyof typeof Periodicidade];
+
+export const PERIODICIDADES: Periodicidade[] = [Periodicidade.Mensal, Periodicidade.Semestral, Periodicidade.Anual];
+
+export const PERIODICIDADE_LABEL: Record<Periodicidade, string> = {
+  1: 'Mensal',
+  6: 'Semestral',
+  12: 'Anual'
+};
+
+/** Nome que a API devolve nas respostas ("Mensal", "Semestral", "Anual"). */
+export type PeriodicidadeNome = 'Mensal' | 'Semestral' | 'Anual';
+
+/** Converte o texto da API ou um valor de query string (1, 6, 12) em Periodicidade. */
+export function parsePeriodicidade(value: string | number | null | undefined): Periodicidade | null {
+  if (value === null || value === undefined) return null;
+  const byName = (Periodicidade as Record<string, Periodicidade>)[String(value)];
+  if (byName) return byName;
+  const n = Number(value);
+  return PERIODICIDADES.includes(n as Periodicidade) ? (n as Periodicidade) : null;
+}
+
+export interface PrecoPeriodicidade {
+  periodicidade: PeriodicidadeNome;
+  meses: Periodicidade;
+  precoPorMes: number;
+  valorCobranca: number;
+  economiaPercentual: number;
+}
+
+export interface Plano {
+  id: string;
+  nome: string;
+  precoMensal: number;
+  /** null = ilimitado. */
+  limiteProfissionais: number | null;
+  /** null = ilimitado. */
+  limitePacientes: number | null;
+  permiteAutocadastroPaciente: boolean;
+  precos: PrecoPeriodicidade[];
+}
+
+export type StatusAssinatura = 'TrialAtivo' | 'Ativa' | 'Inadimplente' | 'Cancelada' | 'IsentaPermanente';
+
+export interface Assinatura {
+  status: StatusAssinatura;
+  /** "OdonTech", ou Básico/Pro/Ultra para clínicas em planos legados. */
+  planoNome: string;
+  periodicidade: PeriodicidadeNome | null;
+  precoPorMes: number | null;
+  valorCobranca: number | null;
+  trialExpiraEm: string | null;
+  proximaCobranca: string | null;
+  /** Data em que o acesso termina. Após cancelar, null significa que o acesso já terminou. */
+  acessoAte: string | null;
+  /** CPF ou CNPJ usado na cobrança. */
+  documento: string | null;
+  /** Falta o documento. Durante o trial é só um aviso. */
+  documentoPendente: boolean;
+  /** O trial acabou e a cobrança só não foi gerada porque falta o documento. */
+  aguardandoDocumento: boolean;
+  /** A clínica está sem acesso agora, por qualquer motivo. */
+  bloqueada: boolean;
+  profissionaisAtivos: number;
+  /** null em planos legados: nesse caso não há linha de profissionais. */
+  profissionaisInclusos: number | null;
+  profissionaisExtras: number;
+  precoProfissionalExtra: number;
+  valorMensalProfissionaisExtras: number;
+}
+
+export interface DocumentoCobrancaResponse {
+  documento: string;
+  status: StatusAssinatura;
+  /** Preenchido quando o trial já tinha acabado e a cobrança foi criada agora. */
+  paymentLink: string | null;
+}
+
+/** Códigos de erro da API tratados de forma específica no front. */
+export const CODIGO_ERRO = {
+  CroPendente: 'CRO_PENDENTE',
+  DocumentoPendente: 'DOCUMENTO_PENDENTE'
+} as const;

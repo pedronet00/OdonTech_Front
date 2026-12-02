@@ -97,9 +97,7 @@ export function Schedule() {
     ])
       .then(([pData, profData]) => {
         setPatients(pData);
-        setProfessionals(profData.length > 0 ? profData : [
-          { id: '08deae4d-edca-4250-8e1f-0d51dd5b2fc2', nome: 'pedro', email: '', cro: '', clinicaId: user.clinica_id }
-        ]);
+        setProfessionals(profData);
       })
       .catch((err: unknown) => toast.error(errorMessage(err, 'Erro ao carregar pacientes e profissionais.')));
   }, [user?.clinica_id]);
@@ -185,17 +183,21 @@ export function Schedule() {
     return counts;
   }, [rangeAppointments]);
 
+  // Só profissionais ativos podem receber agendamentos (o backend recusa os inativos).
+  const activeProfessionals = useMemo(() => professionals.filter(p => p.ativo), [professionals]);
+
   const columns: TimelineColumn[] = useMemo(() => {
     if (filterProfessionalId !== 'all') {
       const prof = professionals.find(p => p.id === filterProfessionalId);
       return [{ id: filterProfessionalId, nome: prof?.nome ?? 'Profissional' }];
     }
-    const cols: TimelineColumn[] = professionals.map(p => ({ id: p.id, nome: p.nome }));
+    // Inativos só aparecem como coluna se tiverem agendamentos no período (laço abaixo).
+    const cols: TimelineColumn[] = activeProfessionals.map(p => ({ id: p.id, nome: p.nome }));
     for (const a of visibleAppointments) {
       if (!cols.some(c => c.id === a.profissionalId)) cols.push({ id: a.profissionalId, nome: a.nomeProfissional });
     }
     return cols.length ? cols : [{ id: '', nome: 'Agenda' }];
-  }, [filterProfessionalId, professionals, visibleAppointments]);
+  }, [filterProfessionalId, professionals, activeProfessionals, visibleAppointments]);
 
   const { startMin, endMin } = useMemo(() => dayRange(visibleAppointments), [visibleAppointments]);
 
@@ -271,12 +273,17 @@ export function Schedule() {
       const next = Math.ceil((minutesOfDay(now) + 1) / SLOT_MIN) * SLOT_MIN;
       return toHHmm(Math.min(next, 21 * 60 + 45));
     };
-    setForm(prev => ({
-      ...(panel?.mode === 'create' ? prev : EMPTY_FORM),
-      ...(pacienteId ? { pacienteId } : {}),
-      profissionalId: profissionalId || (filterProfessionalId !== 'all' ? filterProfessionalId : (panel?.mode === 'create' ? prev.profissionalId : '')),
-      time: time ?? fallbackTime(),
-    }));
+    // Coluna ou "agendar de novo" de um profissional inativo não pré-seleciona: ele não pode receber agendamentos.
+    const isActive = (pid: string) => activeProfessionals.some(p => p.id === pid);
+    setForm(prev => {
+      const candidate = profissionalId || (filterProfessionalId !== 'all' ? filterProfessionalId : (panel?.mode === 'create' ? prev.profissionalId : ''));
+      return {
+        ...(panel?.mode === 'create' ? prev : EMPTY_FORM),
+        ...(pacienteId ? { pacienteId } : {}),
+        profissionalId: candidate && isActive(candidate) ? candidate : '',
+        time: time ?? fallbackTime(),
+      };
+    });
     setDetail(null);
     setPanel({ mode: 'create' });
   };
@@ -564,7 +571,8 @@ export function Schedule() {
               onChange={e => { setLoading(true); setFilterProfessionalId(e.target.value); }}
             >
               <option value="all">Todos os profissionais</option>
-              {professionals.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
+              {activeProfessionals.length === 0 && <option value="" disabled>Nenhum profissional ativo</option>}
+              {activeProfessionals.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
             </select>
           </section>
         </aside>
@@ -622,7 +630,7 @@ export function Schedule() {
                 now={now}
                 form={form}
                 patients={patients}
-                professionals={professionals}
+                professionals={activeProfessionals}
                 saving={isSaving}
                 findConflict={findConflict}
                 onDateChange={goToDate}

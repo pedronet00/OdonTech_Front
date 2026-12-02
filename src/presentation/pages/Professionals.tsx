@@ -1,9 +1,15 @@
 import { useState, useEffect } from 'react';
-import { Stethoscope, Search, UserPlus, X, Edit2, MoreVertical, Lock, ClipboardList, UserX, UserCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Stethoscope, Search, UserPlus, X, Edit2, MoreVertical, Lock, ClipboardList, UserX, UserCheck, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../application/contexts/AuthContext';
 import ApiClient from '../../infrastructure/api/apiClient';
-import type { Profissional, ProfissionalRequest, Secretaria } from '../../domain/models/types';
+import { desativarProfissional, reativarProfissional } from '../../infrastructure/api/profissionalService';
+import { obterMinhaAssinatura } from '../../infrastructure/api/assinaturaService';
+import { CODIGO_ERRO, type Assinatura, type Profissional, type ProfissionalRequest, type Secretaria } from '../../domain/models/types';
 import { confirmAction } from '../../utils/alerts';
+import { errorCode, errorMessage } from '../../utils/apiErrors';
+import { toastErrorWithAction } from '../../utils/toastAction';
+import { formatBRL } from '../../utils/formatters';
 import toast from 'react-hot-toast';
 import { applyCroMask } from '../../utils/masks';
 
@@ -32,6 +38,56 @@ export function Professionals() {
   const [resettingPasswordId, setResettingPasswordId] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [togglingProfessionalId, setTogglingProfessionalId] = useState<string | null>(null);
+  // Dados de /minha, para avisar no cadastro quando o novo profissional será cobrado à parte.
+  const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
+  const navigate = useNavigate();
+
+  /** Sem CPF/CNPJ a cobrança do profissional extra não pode ser gerada: leva às Configurações. */
+  const showProfessionalError = (err: unknown, fallback: string) => {
+    if (errorCode(err) === CODIGO_ERRO.DocumentoPendente) {
+      toastErrorWithAction(errorMessage(err, fallback), 'Informar CPF/CNPJ', () => navigate('/configuracoes'));
+    } else {
+      toast.error(errorMessage(err, fallback));
+    }
+  };
+
+  const openCreateProfessional = () => {
+    setIsCreating(true);
+    setAssinatura(null);
+    obterMinhaAssinatura()
+      .then(setAssinatura)
+      .catch(err => console.error('Erro ao carregar assinatura:', err));
+  };
+
+  const willBeChargedExtra = !!assinatura
+    && assinatura.profissionaisInclusos != null
+    && assinatura.profissionaisAtivos >= assinatura.profissionaisInclusos;
+
+  const handleToggleProfessional = async (prof: Profissional) => {
+    setActiveDropdown(null);
+    if (prof.ativo) {
+      const confirmed = await confirmAction({
+        title: 'Desativar profissional?',
+        text: 'O profissional perde o acesso ao sistema e deixa de contar na cobrança.',
+        confirmText: 'Sim, desativar',
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
+
+    try {
+      setTogglingProfessionalId(prof.id);
+      await (prof.ativo ? desativarProfissional(prof.id) : reativarProfissional(prof.id));
+      toast.success(prof.ativo ? 'Profissional desativado.' : 'Profissional reativado.');
+      await fetchProfessionals();
+    } catch (err) {
+      // Ex.: desativar a si mesmo ou o último profissional ativo (400).
+      showProfessionalError(err, 'Erro ao atualizar o profissional.');
+    } finally {
+      setTogglingProfessionalId(null);
+    }
+  };
 
   const fetchProfessionals = async () => {
     if (!user?.clinica_id) return;
@@ -112,8 +168,8 @@ export function Professionals() {
       await fetchProfessionals();
       setNewProfessional({ nome: '', email: '', senha: '', cro: '' });
       setIsCreating(false);
-    } catch (err: any) {
-      toast.error(err.message || 'Erro ao cadastrar profissional.');
+    } catch (err) {
+      showProfessionalError(err, 'Erro ao cadastrar profissional.');
       console.error(err);
     } finally {
       setIsSaving(false);
@@ -210,7 +266,7 @@ export function Professionals() {
             <button className="btn btn-secondary" onClick={() => setIsCreatingSecretary(true)}>
               <ClipboardList size={18} /> Nova Secretária
             </button>
-            <button className="btn btn-primary" onClick={() => setIsCreating(true)}>
+            <button className="btn btn-primary" onClick={openCreateProfessional}>
               <UserPlus size={18} /> Novo Profissional
             </button>
           </div>
@@ -346,11 +402,12 @@ export function Professionals() {
                 <td colSpan={columnCount} style={{ textAlign: 'center', padding: '32px', color: '#ef4444' }}>{error}</td>
               </tr>
             ) : filteredProfessionals.map(prof => (
-              <tr key={prof.id}>
+              <tr key={prof.id} style={{ opacity: prof.ativo ? 1 : 0.6 }}>
                 <td style={{ fontWeight: 500, color: 'var(--text-main)' }}>
                   <div className="flex-row items-center gap-2">
                     <Stethoscope size={16} style={{ color: 'var(--primary)' }} />
                     {prof.nome}
+                    {!prof.ativo && <span className="badge badge-warning">Inativo</span>}
                   </div>
                 </td>
                 <td>{prof.email || 'N/A'}</td>
@@ -360,6 +417,7 @@ export function Professionals() {
                   <div className="dropdown-container">
                     <button
                       className="action-btn"
+                      disabled={togglingProfessionalId === prof.id}
                       onClick={(e) => {
                         e.stopPropagation();
                         setActiveDropdown(activeDropdown === prof.id ? null : prof.id);
@@ -388,6 +446,15 @@ export function Professionals() {
                         >
                           <Lock size={16} /> Redefinir Senha
                         </button>
+                        {/* Desativar a si mesmo não é permitido (a API também recusa). */}
+                        {(!prof.ativo || prof.id !== user?.sub) && (
+                          <button
+                            className={`dropdown-item ${prof.ativo ? 'danger' : ''}`}
+                            onClick={() => handleToggleProfessional(prof)}
+                          >
+                            {prof.ativo ? <><UserX size={16} /> Desativar</> : <><UserCheck size={16} /> Reativar</>}
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -471,6 +538,23 @@ export function Professionals() {
                       required
                     />
                   </div>
+
+                  {willBeChargedExtra && assinatura && (
+                    <div
+                      role="alert"
+                      style={{
+                        display: 'flex', alignItems: 'flex-start', gap: '10px', padding: '12px 14px',
+                        borderRadius: '10px', background: 'rgba(217, 119, 6, 0.08)',
+                        border: '1px solid rgba(217, 119, 6, 0.3)', color: '#b45309', fontSize: '0.88rem'
+                      }}
+                    >
+                      <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '1px' }} />
+                      <span>
+                        Este profissional será cobrado à parte: <strong>{formatBRL(assinatura.precoProfissionalExtra)}/mês</strong>.
+                        {' '}A clínica já usa os {assinatura.profissionaisInclusos} profissionais inclusos no plano.
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="modal-footer">
