@@ -244,3 +244,43 @@
   .pf-actions { flex-direction: column-reverse; }
   .pf-actions .btn { width: 100%; }
 }
+
+/* Aviso de CRO pendente */
+.pf-alert {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: rgba(217, 119, 6, 0.08);
+  border: 1px solid rgba(217, 119, 6, 0.3);
+}
+
+.pf-alert-icon {
+  color: var(--warning);
+  flex-shrink: 0;
+}
+
+.pf-alert-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.pf-alert-body strong {
+  display: block;
+  color: #b45309;
+  font-size: 0.95rem;
+}
+
+.pf-alert-body p {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 576px) {
+  .pf-alert {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

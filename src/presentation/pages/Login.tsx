@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Lock, Mail, AlertTriangle, ExternalLink, AlertCircle,
+  Lock, Mail, AlertCircle,
   CalendarCheck, BarChart3, Shield
 } from 'lucide-react';
 import { useAuth } from '../../application/contexts/AuthContext';
 import ApiClient from '../../infrastructure/api/apiClient';
+import { PaymentLinkModal } from '../components/PaymentLinkModal';
 import './Login.css';
 
 export function Login() {
@@ -30,7 +31,11 @@ export function Login() {
     try {
       const data = await ApiClient.post<any>('/auth/login', { email, senha: password });
 
-      if (data && data.paymentLink) {
+      if (data && data.documentoPendente && data.accessToken) {
+        // Trial acabou e falta o CPF/CNPJ: os tokens valem só para assinatura e perfil.
+        login(data);
+        navigate('/documento-pendente', { replace: true });
+      } else if (data && data.paymentLink) {
         setPaymentLink(data.paymentLink);
       } else if (data && data.accessToken) {
         login(data);
@@ -158,31 +163,7 @@ export function Login() {
       </div>
 
       {/* Payment Modal */}
-      {paymentLink && (
-        <div className="payment-modal-overlay">
-          <div className="payment-modal">
-            <div className="payment-modal-icon">
-              <AlertTriangle size={48} />
-            </div>
-            <h2 className="payment-modal-title">Pagamento Pendente</h2>
-            <p className="payment-modal-description">
-              Para liberar o acesso ao sistema, é necessário realizar o pagamento da sua assinatura.
-            </p>
-            <a
-              href={paymentLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="payment-modal-btn"
-            >
-              <ExternalLink size={18} />
-              Realizar Pagamento
-            </a>
-            <p className="payment-modal-hint">
-              Após o pagamento, faça login novamente para acessar o sistema.
-            </p>
-          </div>
-        </div>
-      )}
+      {paymentLink && <PaymentLinkModal paymentLink={paymentLink} />}
     </div>
   );
 }

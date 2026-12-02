@@ -1,8 +1,19 @@
-import { useState, useEffect } from 'react';
-import { Sliders, Shield, FileEdit, EyeOff, Save, CreditCard, CalendarClock, Crown, Loader2 } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { Sliders, Shield, FileEdit, EyeOff, Save, CreditCard, CalendarClock, CalendarX, Crown, Loader2, Repeat, Ban, FileText, AlertTriangle, Users, Hourglass } from 'lucide-react';
 import { useAuth } from '../../application/contexts/AuthContext';
 import ApiClient from '../../infrastructure/api/apiClient';
-import { API_BASE_URL } from '../../infrastructure/config/api';
+import { alterarPeriodicidade, cancelarAssinatura, obterMinhaAssinatura } from '../../infrastructure/api/assinaturaService';
+import {
+  Periodicidade, PERIODICIDADE_LABEL, parsePeriodicidade,
+  type Assinatura, type DocumentoCobrancaResponse, type Plano, type StatusAssinatura
+} from '../../domain/models/types';
+import { PeriodicidadeSelector } from '../components/PeriodicidadeSelector';
+import { DocumentoCobrancaForm } from '../components/DocumentoCobrancaForm';
+import { PaymentLinkModal } from '../components/PaymentLinkModal';
+import { descricaoCiclo, formatBRL, formatDateBR, sufixoCiclo } from '../../utils/formatters';
+import { errorMessage as mensagemErro } from '../../utils/apiErrors';
+import { applyCpfCnpjMask } from '../../utils/masks';
+import { confirmAction } from '../../utils/alerts';
 import toast from 'react-hot-toast';
 import './Settings.css';
 
@@ -13,13 +24,6 @@ interface ClinicaConfiguracoes {
   profissionaisSoPodemVerSeusAtendimentos: boolean;
 }
 
-interface Assinatura {
-  status: string;
-  planoNome: string;
-  trialExpiraEm: string | null;
-  proximaCobranca: string | null;
-}
-
 function getStatusLabel(status: string): { label: string; className: string } {
   const map: Record<string, { label: string; className: string }> = {
     'Ativa': { label: 'Ativa', className: 'assinatura-badge-ativa' },
@@ -27,6 +31,7 @@ function getStatusLabel(status: string): { label: string; className: string } {
     'Inadimplente': { label: 'Inadimplente', className: 'assinatura-badge-inadimplente' },
     'Cancelada': { label: 'Cancelada', className: 'assinatura-badge-cancelada' },
     'Expirada': { label: 'Expirada', className: 'assinatura-badge-cancelada' },
+    'IsentaPermanente': { label: 'Isenta', className: 'assinatura-badge-ativa' },
   };
   return map[status] || { label: status, className: 'assinatura-badge-default' };
 }
@@ -35,10 +40,54 @@ function formatDate(dateStr: string | null): string {
   if (!dateStr) return '—';
   try {
     const date = new Date(dateStr);
-    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+    // As datas da assinatura vêm como meia-noite UTC; em UTC não aparece o dia anterior.
+    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' });
   } catch {
     return dateStr;
   }
+}
+
+/** Status em que a clínica ainda pode cancelar. Cancelada e IsentaPermanente não mostram o botão. */
+const STATUS_CANCELAVEIS: StatusAssinatura[] = ['Ativa', 'TrialAtivo', 'Inadimplente'];
+
+/** Dias de calendário entre hoje e a data (meia-noite UTC). Negativo se já passou. */
+function diasAte(dateStr: string): number {
+  const fim = new Date(dateStr);
+  const hoje = new Date();
+  const fimDia = Date.UTC(fim.getUTCFullYear(), fim.getUTCMonth(), fim.getUTCDate());
+  const hojeDia = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  return Math.round((fimDia - hojeDia) / 86_400_000);
+}
+
+/** "Seu teste termina em 7 dias (08/12/2026)". */
+function descreverFimTrial(trialExpiraEm: string): string {
+  const data = formatDateBR(trialExpiraEm);
+  const dias = diasAte(trialExpiraEm);
+  if (dias < 0) return `Seu teste terminou em ${data}`;
+  if (dias === 0) return `Seu teste termina hoje (${data})`;
+  return `Seu teste termina em ${dias} ${dias === 1 ? 'dia' : 'dias'} (${data})`;
+}
+
+/** "Depois disso, será cobrado R$ 1.078,80 por ano". */
+function descreverCobrancaAposTrial(assinatura: Assinatura): string | null {
+  if (assinatura.valorCobranca == null) return null;
+  const meses = parsePeriodicidade(assinatura.periodicidade);
+  const ciclo = meses ? ` ${descricaoCiclo(meses)}` : '';
+  return `Depois disso, será cobrado ${formatBRL(assinatura.valorCobranca)}${ciclo}.`;
+}
+
+/** "Anual — R$ 89,90/mês, cobrado R$ 1.078,80/ano". Sem valores, mostra só o rótulo. */
+function descreverPeriodicidade(assinatura: Assinatura): string | null {
+  const meses = parsePeriodicidade(assinatura.periodicidade);
+  if (!meses) return null;
+  let texto = PERIODICIDADE_LABEL[meses];
+  if (assinatura.precoPorMes != null) {
+    texto += ` — ${formatBRL(assinatura.precoPorMes)}/mês`;
+    if (meses !== Periodicidade.Mensal && assinatura.valorCobranca != null) {
+      texto += `, cobrado ${formatBRL(assinatura.valorCobranca)}${sufixoCiclo(meses)}`;
+    }
+  }
+  return texto;
 }
 
 export function Settings() {
@@ -48,6 +97,27 @@ export function Settings() {
   const [configs, setConfigs] = useState<ClinicaConfiguracoes | null>(null);
   const [assinatura, setAssinatura] = useState<Assinatura | null>(null);
   const [assinaturaLoading, setAssinaturaLoading] = useState(true);
+
+  // Troca de periodicidade (só durante o trial)
+  const [editandoPeriodicidade, setEditandoPeriodicidade] = useState(false);
+  const [plano, setPlano] = useState<Plano | null>(null);
+  const [novaPeriodicidade, setNovaPeriodicidade] = useState<Periodicidade>(Periodicidade.Anual);
+  const [salvandoPeriodicidade, setSalvandoPeriodicidade] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
+
+  // Documento de cobrança (CPF/CNPJ)
+  const [editandoDocumento, setEditandoDocumento] = useState(false);
+  const [paymentLink, setPaymentLink] = useState<string | null>(null);
+
+  const loadAssinatura = useCallback(async () => {
+    try {
+      setAssinatura(await obterMinhaAssinatura());
+    } catch (err) {
+      console.error('Erro ao carregar assinatura:', err);
+    } finally {
+      setAssinaturaLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     async function loadConfigs() {
@@ -64,22 +134,81 @@ export function Settings() {
       }
     }
 
-    async function loadAssinatura() {
-      try {
-        setAssinaturaLoading(true);
-        const baseUrl = API_BASE_URL.replace('/api/v1', '/api');
-        const data = await ApiClient.get<Assinatura>(`${baseUrl}/Assinaturas/minha`);
-        setAssinatura(data);
-      } catch (err: any) {
-        console.error('Erro ao carregar assinatura:', err);
-      } finally {
-        setAssinaturaLoading(false);
-      }
-    }
-
     loadConfigs();
-    loadAssinatura();
+    obterMinhaAssinatura()
+      .then(setAssinatura)
+      .catch(err => console.error('Erro ao carregar assinatura:', err))
+      .finally(() => setAssinaturaLoading(false));
   }, [user?.clinica_id]);
+
+  const handleAbrirTrocaPeriodicidade = async () => {
+    if (!assinatura) return;
+    setNovaPeriodicidade(parsePeriodicidade(assinatura.periodicidade) ?? Periodicidade.Mensal);
+    setEditandoPeriodicidade(true);
+    if (plano) return;
+    try {
+      const planos = await ApiClient.get<Plano[]>('/Planos');
+      if (planos?.[0]?.precos?.length) {
+        setPlano(planos[0]);
+      } else {
+        toast.error('Não foi possível carregar os preços do plano.');
+        setEditandoPeriodicidade(false);
+      }
+    } catch (err) {
+      toast.error(mensagemErro(err, 'Erro ao carregar os preços do plano.'));
+      setEditandoPeriodicidade(false);
+    }
+  };
+
+  const handleSalvarPeriodicidade = async () => {
+    try {
+      setSalvandoPeriodicidade(true);
+      await alterarPeriodicidade(novaPeriodicidade);
+      toast.success(`Periodicidade alterada para ${PERIODICIDADE_LABEL[novaPeriodicidade]}.`);
+      setEditandoPeriodicidade(false);
+      await loadAssinatura();
+    } catch (err) {
+      // Fora do trial a API responde 400 com a mensagem em errors[0].message.
+      toast.error(mensagemErro(err, 'Erro ao alterar a periodicidade.'));
+    } finally {
+      setSalvandoPeriodicidade(false);
+    }
+  };
+
+  const handleCancelarAssinatura = async () => {
+    if (!assinatura) return;
+    const mantemAcesso = assinatura.status === 'Ativa';
+    const confirmado = await confirmAction({
+      title: 'Cancelar assinatura?',
+      text: mantemAcesso
+        ? 'Sua assinatura não será renovada. Você mantém o acesso até o fim do período já pago.'
+        : 'O acesso ao sistema será encerrado imediatamente.',
+      confirmText: 'Sim, cancelar',
+      cancelText: 'Manter assinatura',
+      danger: true,
+    });
+    if (!confirmado) return;
+
+    try {
+      setCancelando(true);
+      await cancelarAssinatura();
+      toast.success('Assinatura cancelada.');
+      setEditandoPeriodicidade(false);
+      await loadAssinatura();
+    } catch (err) {
+      toast.error(mensagemErro(err, 'Erro ao cancelar a assinatura.'));
+    } finally {
+      setCancelando(false);
+    }
+  };
+
+  const handleDocumentoSalvo = async (response: DocumentoCobrancaResponse) => {
+    toast.success('Documento salvo.');
+    setEditandoDocumento(false);
+    // Preenchido quando o trial já tinha acabado e a cobrança foi criada agora.
+    if (response.paymentLink) setPaymentLink(response.paymentLink);
+    await loadAssinatura();
+  };
 
   const handleToggleAlterarAtendimentos = () => {
     if (!configs) return;
@@ -136,6 +265,11 @@ export function Settings() {
   }
 
   const statusInfo = assinatura ? getStatusLabel(assinatura.status) : null;
+  const periodicidadeTexto = assinatura ? descreverPeriodicidade(assinatura) : null;
+  const emTrial = assinatura?.status === 'TrialAtivo';
+  const cancelada = assinatura?.status === 'Cancelada';
+  const podeTrocarPeriodicidade = emTrial;
+  const podeCancelar = !!assinatura && STATUS_CANCELAVEIS.includes(assinatura.status);
 
   return (
     <div className="animate-fade-in settings-page-container">
@@ -162,6 +296,31 @@ export function Settings() {
             Carregando dados da assinatura...
           </div>
         ) : assinatura ? (
+          <>
+          {assinatura.documentoPendente && (
+            <div className="assinatura-callout assinatura-callout-warning" role="alert">
+              <div className="assinatura-callout-title">
+                <AlertTriangle size={18} /> Informe o CPF ou CNPJ da clínica para continuar usando o sistema após o teste
+              </div>
+              {isSecretaria ? (
+                <p className="assinatura-callout-text">Somente o profissional responsável pode informar o documento.</p>
+              ) : (
+                <DocumentoCobrancaForm onSaved={handleDocumentoSalvo} />
+              )}
+            </div>
+          )}
+
+          {emTrial && assinatura.trialExpiraEm && (
+            <div className="assinatura-callout assinatura-callout-info">
+              <div className="assinatura-callout-title">
+                <Hourglass size={18} /> {descreverFimTrial(assinatura.trialExpiraEm)}
+              </div>
+              {descreverCobrancaAposTrial(assinatura) && (
+                <p className="assinatura-callout-text">{descreverCobrancaAposTrial(assinatura)}</p>
+              )}
+            </div>
+          )}
+
           <div className="assinatura-grid">
             <div className="assinatura-info-item">
               <div className="assinatura-info-icon">
@@ -185,7 +344,58 @@ export function Settings() {
               </div>
             </div>
 
-            {assinatura.trialExpiraEm && (
+            {periodicidadeTexto && (
+              <div className="assinatura-info-item">
+                <div className="assinatura-info-icon">
+                  <Repeat size={20} />
+                </div>
+                <div>
+                  <span className="assinatura-info-label">Periodicidade</span>
+                  <span className="assinatura-info-value">{periodicidadeTexto}</span>
+                </div>
+              </div>
+            )}
+
+            {assinatura.profissionaisInclusos != null && (
+              <div className="assinatura-info-item">
+                <div className="assinatura-info-icon">
+                  <Users size={20} />
+                </div>
+                <div>
+                  <span className="assinatura-info-label">Profissionais</span>
+                  <span className="assinatura-info-value">
+                    {assinatura.profissionaisAtivos} de {assinatura.profissionaisInclusos} profissionais inclusos
+                  </span>
+                  {assinatura.profissionaisExtras > 0 && (
+                    <span className="assinatura-info-sub">
+                      +{assinatura.profissionaisExtras} {assinatura.profissionaisExtras === 1 ? 'profissional adicional' : 'profissionais adicionais'}:{' '}
+                      {formatBRL(assinatura.valorMensalProfissionaisExtras)}/mês (cobrados mensalmente, à parte)
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {!assinatura.documentoPendente && (
+              <div className="assinatura-info-item">
+                <div className="assinatura-info-icon">
+                  <FileText size={20} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <span className="assinatura-info-label">CPF/CNPJ de cobrança</span>
+                  <span className="assinatura-info-value">
+                    {assinatura.documento ? applyCpfCnpjMask(assinatura.documento) : '—'}
+                  </span>
+                </div>
+                {!isSecretaria && !editandoDocumento && (
+                  <button type="button" className="assinatura-link-btn" onClick={() => setEditandoDocumento(true)}>
+                    Alterar
+                  </button>
+                )}
+              </div>
+            )}
+
+            {assinatura.trialExpiraEm && !cancelada && !emTrial && (
               <div className="assinatura-info-item">
                 <div className="assinatura-info-icon">
                   <CalendarClock size={20} />
@@ -208,7 +418,90 @@ export function Settings() {
                 </div>
               </div>
             )}
+
+            {cancelada && (
+              <div className="assinatura-info-item">
+                <div className="assinatura-info-icon assinatura-info-icon-danger">
+                  <CalendarX size={20} />
+                </div>
+                <div>
+                  <span className="assinatura-info-label">Acesso</span>
+                  <span className="assinatura-info-value">
+                    {assinatura.acessoAte ? `Acesso até ${formatDateBR(assinatura.acessoAte)}` : 'Acesso encerrado'}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
+
+          {editandoDocumento && !assinatura.documentoPendente && (
+            <div className="assinatura-periodicidade-editor">
+              <DocumentoCobrancaForm
+                initialValue={assinatura.documento}
+                onSaved={handleDocumentoSalvo}
+                onCancel={() => setEditandoDocumento(false)}
+              />
+            </div>
+          )}
+
+          {editandoPeriodicidade && (
+            <div className="assinatura-periodicidade-editor">
+              {plano ? (
+                <>
+                  <PeriodicidadeSelector
+                    precos={plano.precos}
+                    value={novaPeriodicidade}
+                    onChange={setNovaPeriodicidade}
+                    disabled={salvandoPeriodicidade}
+                  />
+                  <div className="assinatura-actions">
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setEditandoPeriodicidade(false)}
+                      disabled={salvandoPeriodicidade}
+                    >
+                      Voltar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={handleSalvarPeriodicidade}
+                      disabled={salvandoPeriodicidade || novaPeriodicidade === parsePeriodicidade(assinatura.periodicidade)}
+                    >
+                      {salvandoPeriodicidade ? 'Salvando...' : 'Confirmar periodicidade'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-muted)' }}>
+                  <Loader2 size={18} className="spin-animation" />
+                  Carregando preços...
+                </div>
+              )}
+            </div>
+          )}
+
+          {!isSecretaria && (podeTrocarPeriodicidade || podeCancelar) && !editandoPeriodicidade && (
+            <div className="assinatura-actions">
+              {podeCancelar && (
+                <button
+                  type="button"
+                  className="btn btn-secondary assinatura-btn-cancelar"
+                  onClick={handleCancelarAssinatura}
+                  disabled={cancelando}
+                >
+                  <Ban size={16} /> {cancelando ? 'Cancelando...' : 'Cancelar assinatura'}
+                </button>
+              )}
+              {podeTrocarPeriodicidade && (
+                <button type="button" className="btn btn-primary" onClick={handleAbrirTrocaPeriodicidade}>
+                  <Repeat size={16} /> Alterar periodicidade
+                </button>
+              )}
+            </div>
+          )}
+          </>
         ) : (
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
             Não foi possível carregar os dados da assinatura.
@@ -286,6 +579,15 @@ export function Settings() {
           </div>
         )}
       </form>
+
+      {paymentLink && (
+        <PaymentLinkModal
+          paymentLink={paymentLink}
+          description="O período de teste já terminou e a cobrança da assinatura foi gerada. Realize o pagamento para manter o acesso."
+          hint=""
+          onClose={() => setPaymentLink(null)}
+        />
+      )}
     </div>
   );
 }

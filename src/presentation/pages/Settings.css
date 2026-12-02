@@ -214,3 +214,103 @@ input:checked + .slider:before {
     grid-template-columns: 1fr;
   }
 }
+
+/* Ações da assinatura (trocar periodicidade / cancelar) */
+.assinatura-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.assinatura-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.assinatura-btn-cancelar {
+  color: var(--danger);
+}
+
+.assinatura-periodicidade-editor {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.assinatura-info-icon-danger {
+  background: rgba(220, 38, 38, 0.08);
+  color: var(--danger);
+}
+
+/* Avisos da assinatura (documento pendente, fim do teste) */
+.assinatura-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  border: 1px solid;
+}
+
+.assinatura-callout-warning {
+  background: rgba(217, 119, 6, 0.08);
+  border-color: rgba(217, 119, 6, 0.3);
+}
+
+.assinatura-callout-warning .assinatura-callout-title {
+  color: #b45309;
+}
+
+.assinatura-callout-info {
+  background: rgba(2, 132, 199, 0.06);
+  border-color: rgba(2, 132, 199, 0.2);
+}
+
+.assinatura-callout-info .assinatura-callout-title {
+  color: var(--primary);
+}
+
+.assinatura-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.assinatura-callout-title svg {
+  flex-shrink: 0;
+}
+
+.assinatura-callout-text {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.assinatura-info-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.assinatura-link-btn {
+  background: none;
+  border: none;
+  padding: 4px 6px;
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.assinatura-link-btn:hover {
+  text-decoration: underline;
+}

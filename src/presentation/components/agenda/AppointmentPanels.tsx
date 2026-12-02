@@ -110,7 +110,7 @@ export function NewAppointmentPanel({
         <div className="ag-field">
           <label className="input-label" htmlFor="ag-prof">Profissional</label>
           <select id="ag-prof" className="input-field" value={form.profissionalId} onChange={e => onChange({ profissionalId: e.target.value })}>
-            <option value="">Selecione o profissional</option>
+            <option value="">{professionals.length ? 'Selecione o profissional' : 'Nenhum profissional ativo'}</option>
             {professionals.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
           </select>
         </div>

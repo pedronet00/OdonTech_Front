@@ -1,0 +1,36 @@
+.documento-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.documento-form-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.documento-form-row .input-field {
+  flex: 1;
+  min-width: 220px;
+}
+
+.documento-form-row .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.documento-form-erro {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--danger);
+}
+
+.documento-form-spin {
+  animation: documentoFormSpin 1s linear infinite;
+}
+
+@keyframes documentoFormSpin {
+  to { transform: rotate(360deg); }
+}

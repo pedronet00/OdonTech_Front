@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { AlertCircle, Building2, Eye, EyeOff, KeyRound, Loader2, RotateCcw, Save, UserRound } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Building2, Eye, EyeOff, KeyRound, Loader2, RotateCcw, Save, UserRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../application/contexts/AuthContext';
 import { ApiError } from '../../infrastructure/api/apiClient';
@@ -309,6 +309,20 @@ export function Profile() {
           </div>
         </div>
       </header>
+
+      {/* Quem se cadastrou sem CRO não consegue assinar termos de procedimento até preenchê-lo. */}
+      {isProfissional && !perfil.cro?.trim() && (
+        <div className="pf-alert" role="alert">
+          <AlertTriangle size={20} aria-hidden="true" className="pf-alert-icon" />
+          <div className="pf-alert-body">
+            <strong>Informe o seu CRO</strong>
+            <p>O CRO é necessário para assinar os termos de procedimento dos atendimentos.</p>
+          </div>
+          <button type="button" className="btn btn-secondary" onClick={() => document.getElementById(id('cro'))?.focus()}>
+            Preencher CRO
+          </button>
+        </div>
+      )}
 
       <div className="pf-grid">
         {/* Informações pessoais */}

@@ -5,9 +5,11 @@ import { useAuth } from '../../application/contexts/AuthContext';
 import ApiClient from '../../infrastructure/api/apiClient';
 import { SignatureModal } from '../components/SignatureModal';
 import type { Atendimento, Patient, Pagamento, TermoAssinatura } from '../../domain/models/types';
-import { FormaPagamentoEnum, StatusPagamentoEnum } from '../../domain/models/types';
+import { CODIGO_ERRO, FormaPagamentoEnum, StatusPagamentoEnum } from '../../domain/models/types';
 import toast from 'react-hot-toast';
 import { confirmAction } from '../../utils/alerts';
+import { errorCode, errorMessage } from '../../utils/apiErrors';
+import { toastErrorWithAction } from '../../utils/toastAction';
 import './Records.css';
 
 // three.js é pesado: o visualizador só é baixado quando alguém abre um dente.
@@ -194,8 +196,13 @@ export function Records() {
       setTermos(prev => [...prev, termo]);
       toast.success('Termo assinado com sucesso!');
       setSigningAtendimento(null);
-    } catch (err: any) {
-      toast.error(err.message || 'Erro ao salvar assinatura.');
+    } catch (err) {
+      if (errorCode(err) === CODIGO_ERRO.CroPendente) {
+        // O profissional se cadastrou sem CRO: o termo só pode ser assinado depois de preenchê-lo.
+        toastErrorWithAction(errorMessage(err, 'Informe o seu CRO no perfil para assinar o termo.'), 'Ir para o perfil', () => navigate('/perfil'));
+      } else {
+        toast.error(errorMessage(err, 'Erro ao salvar assinatura.'));
+      }
     } finally {
       setIsSavingSignature(false);
     }
