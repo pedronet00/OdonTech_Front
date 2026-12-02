@@ -115,7 +115,7 @@ export function AdminLogin() {
     try {
       const data = await selecionarClinica(adminSession.accessToken, clinicaId);
       login(data);
-      navigate('/pacientes');
+      navigate('/dashboard');
     } catch (err: any) {
       setError(err.message);
       console.error(err);

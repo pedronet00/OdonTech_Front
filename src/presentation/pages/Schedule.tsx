@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarDays, CalendarRange, ChevronLeft, ChevronRight, Columns3, List, Plus } from 'lucide-react';
 import {
   addDays, addMinutes, addMonths, addWeeks, endOfMonth, endOfWeek, format, isBefore, isSameDay, isSameMonth,
@@ -41,6 +41,20 @@ const STEP_LABELS: Record<View, [string, string]> = {
 
 const VIEW_STORAGE_KEY = 'agenda-view';
 
+/**
+ * Atalhos vindos de outras telas (ex.: Dashboard), lidos só na abertura da agenda:
+ * ?data=yyyy-MM-dd abre o dia; ?agendamento=<id> abre os detalhes; ?novo=1&paciente=<id> abre o novo agendamento.
+ */
+function readDeepLink(params: URLSearchParams) {
+  const rawDate = params.get('data');
+  const parsed = rawDate ? parseISO(rawDate) : null;
+  const date = parsed && !isNaN(parsed.getTime()) ? parsed : null;
+  const appointmentId = params.get('agendamento');
+  const isNew = params.get('novo') === '1';
+  const panel: Panel = appointmentId ? { mode: 'detail', id: appointmentId } : isNew ? { mode: 'create' } : null;
+  return { date, panel, pacienteId: isNew ? params.get('paciente') ?? '' : '' };
+}
+
 const readStoredView = (): View => {
   try {
     const stored = localStorage.getItem(VIEW_STORAGE_KEY);
@@ -59,9 +73,11 @@ const EMPTY_FORM: NewAppointmentForm = { pacienteId: '', profissionalId: '', tim
 export function Schedule() {
   const { user, isSecretaria } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [deepLink] = useState(() => readDeepLink(searchParams));
 
-  const [selectedDate, setSelectedDate] = useState(new Date());
-  const [visibleMonth, setVisibleMonth] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(() => deepLink.date ?? new Date());
+  const [visibleMonth, setVisibleMonth] = useState(() => deepLink.date ?? new Date());
   const [now, setNow] = useState(new Date());
 
   // Data State
@@ -72,11 +88,17 @@ export function Schedule() {
   const [filterProfessionalId, setFilterProfessionalId] = useState<string>('all');
   const [showCancelled, setShowCancelled] = useState(false);
   const [showCalendarMobile, setShowCalendarMobile] = useState(false);
-  const [view, setView] = useState<View>(readStoredView);
+  const [view, setView] = useState<View>(() => (deepLink.date ? 'grade' : readStoredView()));
 
   // Panel State
-  const [panel, setPanel] = useState<Panel>(null);
-  const [form, setForm] = useState<NewAppointmentForm>(EMPTY_FORM);
+  const [panel, setPanel] = useState<Panel>(deepLink.panel);
+  const [form, setForm] = useState<NewAppointmentForm>(() => (
+    deepLink.panel?.mode === 'create'
+      ? { ...EMPTY_FORM, pacienteId: deepLink.pacienteId, time: deepLink.date && !isSameDay(deepLink.date, new Date())
+          ? '08:00'
+          : toHHmm(Math.min(Math.ceil((minutesOfDay(new Date()) + 1) / SLOT_MIN) * SLOT_MIN, 21 * 60 + 45)) }
+      : EMPTY_FORM
+  ));
   const [detail, setDetail] = useState<Agendamento | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -120,6 +142,26 @@ export function Schedule() {
       .finally(() => { if (!ignore) setLoading(false); });
     return () => { ignore = true; };
   }, [user?.clinica_id, filterProfessionalId, reloadKey]);
+
+  // Detalhe aberto por ?agendamento=: busca o agendamento (a lista pode ainda não ter carregado).
+  useEffect(() => {
+    if (deepLink.panel?.mode !== 'detail') return;
+    const id = deepLink.panel.id;
+    let ignore = false;
+    ApiClient.get<Agendamento>(`/agendamentos/${id}`)
+      .then(data => { if (!ignore) setDetail(current => (current && current.id !== id ? current : data)); })
+      .catch((err: unknown) => {
+        if (ignore) return;
+        toast.error(errorMessage(err, 'Não foi possível abrir o agendamento.'));
+        setPanel(current => (current?.mode === 'detail' && current.id === id ? null : current));
+      });
+    return () => { ignore = true; };
+  }, [deepLink]);
+
+  // Tira os atalhos da URL depois de aplicados, para um F5 não reabrir o painel.
+  useEffect(() => {
+    if (searchParams.toString()) setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // Derived data
   const dayKey = format(selectedDate, 'yyyy-MM-dd');

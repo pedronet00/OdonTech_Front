@@ -1,0 +1,634 @@
+/* ==========================================================================
+   Dashboard (tela inicial). Seletores com prefixo db-.
+   Os tokens de status (--st-*) e o badge .ag-pill vêm de Schedule.css.
+   ========================================================================== */
+
+.db-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Saudação */
+.db-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.db-header h1 {
+  margin: 0 0 4px;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.db-data-hoje {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.db-data-hoje::first-letter { text-transform: uppercase; }
+
+.db-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.db-escopo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-surface-hover);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.db-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.db-refresh:hover:not(:disabled) { color: var(--text-main); background: var(--bg-surface-hover); }
+.db-refresh:disabled { cursor: default; }
+
+/* Alertas */
+.db-alertas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.db-alerta {
+  --sev: var(--primary);
+  --sev-tint: rgba(2, 132, 199, 0.07);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--sev) 30%, transparent);
+  border-left: 4px solid var(--sev);
+  background: var(--sev-tint);
+  font-size: 0.88rem;
+  color: var(--text-main);
+}
+
+.db-alerta.sev-critico { --sev: var(--danger); --sev-tint: rgba(220, 38, 38, 0.07); }
+.db-alerta.sev-aviso { --sev: var(--warning); --sev-tint: rgba(217, 119, 6, 0.08); }
+
+.db-alerta-icone { color: var(--sev); flex-shrink: 0; }
+.db-alerta-msg { flex: 1; min-width: 0; }
+
+.db-alerta-btn {
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--sev) 40%, transparent);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.db-alerta-btn:hover { background: var(--bg-surface-hover); }
+
+/* KPIs */
+.db-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.db-kpi {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.db-kpi-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.db-kpi-label svg { color: var(--primary); }
+
+.db-kpi-valor {
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.15;
+}
+
+.db-kpi-sub {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.db-variacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.db-variacao.sobe { color: var(--success); }
+.db-variacao.desce { color: var(--danger); }
+
+/* Grade principal: duas colunas no desktop */
+.db-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.db-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Blocos */
+.db-bloco {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+
+.db-bloco-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.db-bloco-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.db-bloco-head h2 svg { color: var(--primary); flex-shrink: 0; }
+
+.db-bloco-desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.db-bloco-desc strong { color: var(--text-main); }
+
+.db-link {
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.db-link:hover { text-decoration: underline; }
+
+.db-btn,
+.db-btn-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.db-btn-sm {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+.db-btn-sm:disabled { opacity: 0.6; cursor: default; }
+
+.db-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 0 8px;
+  color: var(--text-muted);
+}
+
+.db-vazio p { margin: 0; }
+
+.db-vazio-texto {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+/* Próximo paciente */
+.db-proximo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(2, 132, 199, 0.06);
+  border: 1px solid rgba(2, 132, 199, 0.18);
+  flex-wrap: wrap;
+}
+
+.db-proximo-hora {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 64px;
+}
+
+.db-proximo-hora small {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--primary);
+}
+
+.db-proximo-hora strong {
+  font-size: 1.4rem;
+  color: var(--text-main);
+}
+
+.db-proximo-info {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.db-proximo-info > span:not(.db-contato) {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* Listas */
+.db-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.db-lista > li + li { border-top: 1px solid var(--border-subtle); }
+
+.db-agenda-btn {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.db-agenda-btn:hover { background: var(--bg-surface-hover); }
+
+.db-agenda-hora {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.db-agenda-quem,
+.db-linha-quem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.db-agenda-quem strong,
+.db-linha-quem strong {
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.db-agenda-quem small,
+.db-linha-quem small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.db-linha-quem a { color: inherit; text-decoration: none; }
+.db-linha-quem a:hover strong { color: var(--primary); text-decoration: underline; }
+
+.db-agenda-item.passou .db-agenda-btn { opacity: 0.5; }
+
+.db-linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  flex-wrap: wrap;
+}
+
+.db-linha .db-linha-quem { flex: 1; min-width: 150px; }
+
+/* Contato: telefone + ligar + WhatsApp */
+.db-contato {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.db-contato-num { margin-right: 2px; white-space: nowrap; }
+
+.db-icon-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.db-icon-btn:hover { background: var(--bg-surface-hover); color: var(--primary); }
+.db-icon-wa:hover { color: #16a34a; }
+
+/* Próximos 7 dias */
+.db-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.db-chart-btn {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.db-chart-btn:hover,
+.db-chart-btn:focus-visible { background: var(--bg-surface-hover); }
+
+.db-chart-valor {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.db-chart-area {
+  width: 100%;
+  height: 88px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.db-chart-bar {
+  width: min(28px, 70%);
+  min-height: 4px;
+  background: var(--primary);
+  border-radius: 4px 4px 0 0;
+  transition: height 0.3s ease;
+}
+
+.db-chart-bar.vazio { height: 0; min-height: 0; }
+
+.db-chart-dia {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.db-chart-data {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.db-chart-tip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--text-main);
+  color: #fff;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+  z-index: 2;
+}
+
+.db-chart-tip::first-letter { text-transform: uppercase; }
+
+.db-chart-btn:hover .db-chart-tip,
+.db-chart-btn:focus-visible .db-chart-tip { opacity: 1; }
+
+.db-chart-col:first-child .db-chart-tip { left: 0; transform: none; }
+.db-chart-col:last-child .db-chart-tip { left: auto; right: 0; transform: none; }
+
+.db-confirmar {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 14px;
+  scroll-margin-top: 16px;
+}
+
+.db-confirmar h3 {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* Aniversariantes */
+.db-tag-hoje {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(217, 119, 6, 0.14);
+  color: var(--warning);
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.db-aniver-hoje .db-linha-quem strong { white-space: normal; }
+
+/* Vencidos */
+.db-atraso { color: var(--warning); font-weight: 600; }
+.db-atraso-grave { color: var(--danger); font-weight: 700; }
+
+/* Indicadores */
+.db-indicadores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.db-indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-subtle);
+  color: inherit;
+  text-decoration: none;
+}
+
+.db-indicador span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.db-indicador strong {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.db-indicador small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.db-indicador-link:hover { border-color: var(--primary); }
+.db-indicador-link small { color: var(--primary); font-weight: 600; }
+
+/* Erros */
+.db-erro {
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--danger);
+}
+
+.db-erro p { margin: 0; color: var(--text-main); }
+
+.db-erro-acoes {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.db-erro-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--danger);
+}
+
+.db-erro-inline button {
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Skeleton */
+.db-skel {
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg-surface-hover) 25%, var(--border-subtle) 50%, var(--bg-surface-hover) 75%);
+  background-size: 200% 100%;
+  animation: db-shimmer 1.3s ease-in-out infinite;
+}
+
+.db-skel-titulo { height: 18px; width: 40%; }
+.db-skel-linha { height: 12px; width: 100%; }
+.db-skel-valor { height: 28px; width: 45%; }
+.db-skel-inline { display: inline-block; height: 14px; width: 200px; vertical-align: middle; }
+
+@keyframes db-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .db-skel { animation: none; }
+}
+
+/* Mobile: uma coluna, na ordem do layout (agenda, 7 dias, retorno, aniversariantes, vencidos, indicadores) */
+@media (max-width: 960px) {
+  .db-grid { display: flex; flex-direction: column; }
+  .db-col { display: contents; }
+  .db-ordem-3 { order: 3; }
+  .db-ordem-4 { order: 4; }
+  .db-ordem-5 { order: 5; }
+  .db-ordem-6 { order: 6; }
+  .db-ordem-7 { order: 7; }
+  .db-ordem-8 { order: 8; }
+}
+
+@media (max-width: 560px) {
+  .db-bloco { padding: 18px 16px; }
+  .db-agenda-btn { grid-template-columns: 1fr auto; }
+  .db-agenda-hora { grid-column: 1 / -1; }
+  .db-indicadores { grid-template-columns: 1fr; }
+  .db-header h1 { font-size: 1.45rem; }
+}

@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Users,
   // CalendarDays,
@@ -11,15 +11,21 @@ import {
   ChevronsLeft,
   ChevronsRight,
   CalendarDays,
-  UserRound
+  UserRound,
+  Rocket,
+  ArrowRight,
+  LayoutDashboard
 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../../application/contexts/AuthContext';
 import './Layout.css';
+import './OnboardingAssistente.css';
 
 export function Layout() {
   const navigate = useNavigate();
-  const { user, logout, isSecretaria } = useAuth();
+  const location = useLocation();
+  const { user, logout, isSecretaria, onboardingPendente } = useAuth();
+  const mostrarAvisoOnboarding = onboardingPendente && !isSecretaria && location.pathname !== '/dashboard';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     return localStorage.getItem('sidebar-collapsed') === 'true';
@@ -63,6 +69,16 @@ export function Layout() {
         </div>
 
         <nav className="sidebar-nav">
+          <NavLink
+            to="/dashboard"
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            onClick={() => setIsMobileMenuOpen(false)}
+            title="Início"
+          >
+            <LayoutDashboard className="nav-icon" />
+            {!isSidebarCollapsed && <span>Início</span>}
+          </NavLink>
+
           <NavLink
             to="/agenda"
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
@@ -179,6 +195,12 @@ export function Layout() {
 
       <main className="main-content">
         <div className="content-wrapper">
+          {mostrarAvisoOnboarding && (
+            <div className="onb-banner" role="status">
+              <span><Rocket size={16} /> A configuração inicial da clínica ainda não foi concluída.</span>
+              <Link to="/dashboard">Continuar configuração <ArrowRight size={14} /></Link>
+            </div>
+          )}
           <Outlet />
         </div>
       </main>

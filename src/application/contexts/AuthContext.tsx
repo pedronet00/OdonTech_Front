@@ -26,7 +26,13 @@ interface LoginResponse {
   subscriptionStatus?: string | null;
   /** Trial acabou e falta o CPF/CNPJ: os tokens vêm, mas o app fica bloqueado até informar o documento. */
   documentoPendente?: boolean;
+  /** A clínica ainda não concluiu (nem pulou) o assistente de configuração inicial. */
+  onboardingPendente?: boolean;
+  /** Grafia alternativa, aceita por segurança. */
+  onBoardingPendente?: boolean;
 }
+
+const ONBOARDING_KEY = '@OdonTech:onboardingPendente';
 
 interface AuthContextType {
   user: User | null;
@@ -40,6 +46,9 @@ interface AuthContextType {
   isAuthenticated: boolean;
   /** Secretária: acesso restrito a agenda, pacientes, pagamentos e termos. */
   isSecretaria: boolean;
+  /** Vem do login. Fica salvo até o assistente ser concluído/pulado ou até o logout. */
+  onboardingPendente: boolean;
+  setOnboardingPendente: (pendente: boolean) => void;
   loading: boolean;
 }
 
@@ -50,6 +59,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [refreshToken, setRefreshToken] = useState<string | null>(() => localStorage.getItem('@OdonTech:refreshToken'));
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [onboardingPendente, setOnboardingPendenteState] = useState(() => localStorage.getItem(ONBOARDING_KEY) === 'true');
+
+  const setOnboardingPendente = (pendente: boolean) => {
+    if (pendente) localStorage.setItem(ONBOARDING_KEY, 'true');
+    else localStorage.removeItem(ONBOARDING_KEY);
+    setOnboardingPendenteState(pendente);
+  };
 
   const initializeAuth = async () => {
     if (token) {
@@ -135,7 +151,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('@OdonTech:token', data.accessToken);
     localStorage.setItem('@OdonTech:refreshToken', data.refreshToken);
     localStorage.setItem('@OdonTech:expiresAt', data.expiresAt);
-    
+
+    // O refresh também passa por aqui e pode não trazer o campo: só atualiza quando vier.
+    const pendente = data.onboardingPendente ?? data.onBoardingPendente;
+    if (typeof pendente === 'boolean') setOnboardingPendente(pendente);
+
     setToken(data.accessToken);
     setRefreshToken(data.refreshToken);
 
@@ -159,7 +179,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('@OdonTech:token');
     localStorage.removeItem('@OdonTech:refreshToken');
     localStorage.removeItem('@OdonTech:expiresAt');
-    
+    localStorage.removeItem(ONBOARDING_KEY);
+    setOnboardingPendenteState(false);
+
     setToken(null);
     setRefreshToken(null);
     setUser(null);
@@ -175,6 +197,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshSession,
       isAuthenticated: !!user,
       isSecretaria: user?.perfil?.toLowerCase() === 'secretaria',
+      onboardingPendente,
+      setOnboardingPendente,
       loading
     }}>
       {!loading && children}

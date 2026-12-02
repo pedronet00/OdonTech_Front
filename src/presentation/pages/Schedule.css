@@ -4,19 +4,23 @@
    other pages (Vite loads page CSS globally).
    ========================================================================== */
 
-.ag-page {
-  --ag-line: #e2e8f0;
-  --ag-line-soft: #f1f5f9;
-  --ag-radius: 14px;
-  --ag-now: #e11d48;
-
-  /* Status: strong colour (text / rail), tint (fill), edge (border) */
+/* Status: strong colour (text / rail), tint (fill), edge (border).
+   Shared with the Dashboard (.db-page), which reuses the .ag-pill status badge. */
+.ag-page,
+.db-page {
   --st-agendado: #0369a1;   --st-agendado-tint: #f5fbff;   --st-agendado-edge: #7dd3fc;
   --st-confirmado: #047857; --st-confirmado-tint: #ecfdf5; --st-confirmado-edge: #a7f3d0;
   --st-ematendimento: #6d28d9; --st-ematendimento-tint: #f5f3ff; --st-ematendimento-edge: #c4b5fd;
   --st-realizado: #475569;  --st-realizado-tint: #f1f5f9;  --st-realizado-edge: #cbd5e1;
   --st-falta: #b45309;      --st-falta-tint: #fffbeb;      --st-falta-edge: #fcd34d;
   --st-cancelado: #94a3b8;  --st-cancelado-tint: #ffffff;  --st-cancelado-edge: #e2e8f0;
+}
+
+.ag-page {
+  --ag-line: #e2e8f0;
+  --ag-line-soft: #f1f5f9;
+  --ag-radius: 14px;
+  --ag-now: #e11d48;
 
   height: calc(100vh - 64px);
   min-height: 560px;
