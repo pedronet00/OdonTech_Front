@@ -10,6 +10,7 @@ import {
 import { PeriodicidadeSelector } from '../components/PeriodicidadeSelector';
 import { DocumentoCobrancaForm } from '../components/DocumentoCobrancaForm';
 import { PaymentLinkModal } from '../components/PaymentLinkModal';
+import { ClinicaDadosSection } from '../components/ClinicaDadosSection';
 import { descricaoCiclo, formatBRL, formatDateBR, sufixoCiclo } from '../../utils/formatters';
 import { errorMessage as mensagemErro } from '../../utils/apiErrors';
 import { applyCpfCnpjMask } from '../../utils/masks';
@@ -508,6 +509,8 @@ export function Settings() {
           </p>
         )}
       </div>
+
+      {!isSecretaria && <ClinicaDadosSection />}
 
       {/* Existing Settings Form */}
       <form onSubmit={handleSave} className="glass-panel settings-form" style={{ padding: '32px' }}>

@@ -518,3 +518,232 @@ export const CODIGO_ERRO = {
   CroPendente: 'CRO_PENDENTE',
   DocumentoPendente: 'DOCUMENTO_PENDENTE'
 } as const;
+
+/* ==================== Clínica ==================== */
+
+/** GET /clinica/{id} e resposta de PUT /clinica. Os campos de endereço vêm null quando não informados. */
+export interface Clinica {
+  id: string;
+  nome: string;
+  logradouro: string | null;
+  numero: number | null;
+  complemento: string | null;
+  bairro: string | null;
+  cidade: string | null;
+  estado: string | null;
+  cep: string | null;
+  /** CPF ou CNPJ, o que tiver sido informado, ou null. Só muda pelo onboarding ou por /Assinaturas/documento. */
+  cnpj: string | null;
+  telefone: string | null;
+}
+
+/**
+ * Corpo de PUT /clinica. O endereço é opcional, mas se algum campo for enviado,
+ * todos passam a ser obrigatórios (exceto complemento).
+ */
+export interface AtualizarClinicaRequest {
+  nome: string;
+  telefone: string;
+  logradouro: string | null;
+  numero: number | null;
+  complemento: string | null;
+  bairro: string | null;
+  cidade: string | null;
+  estado: string | null;
+  cep: string | null;
+}
+
+/* ==================== Onboarding ==================== */
+
+/** As chaves não mudam; título e descrição podem mudar no back. */
+export type OnboardingEtapaChave =
+  | 'dados-clinica'
+  | 'documentos'
+  | 'equipe'
+  | 'primeiro-paciente'
+  | 'primeiro-agendamento';
+
+export interface OnboardingEtapa {
+  chave: OnboardingEtapaChave | string;
+  ordem: number;
+  titulo: string;
+  descricao: string;
+  obrigatoria: boolean;
+  concluida: boolean;
+  pendencias: string[];
+}
+
+export interface OnboardingStatus {
+  concluido: boolean;
+  concluidoEm: string | null;
+  etapasConcluidas: number;
+  totalEtapas: number;
+  percentual: number;
+  obrigatoriasConcluidas: boolean;
+  /** null quando a clínica não está mais no trial. */
+  trialExpiraEm: string | null;
+  diasRestantesTrial: number | null;
+  etapas: OnboardingEtapa[];
+}
+
+/** PUT /onboarding/dados-clinica: dados da clínica + configurações num envio só. */
+export interface OnboardingDadosClinicaRequest extends AtualizarClinicaRequest {
+  profissionaisSoPodemVerSeusAtendimentos: boolean;
+}
+
+/** PUT /onboarding/documentos: CPF/CNPJ da clínica e CRO do profissional logado. */
+export interface OnboardingDocumentosRequest {
+  documento: string;
+  cro: string;
+}
+
+/** Resposta de PUT /onboarding/documentos. */
+export interface OnboardingDocumentosResponse extends Partial<OnboardingStatus> {
+  /** Só vem preenchido quando o trial já tinha acabado: a cobrança foi criada na hora. */
+  paymentLink?: string | null;
+}
+
+/* ==================== Dashboard (GET /dashboard) ==================== */
+/* Todas as datas vêm no horário de Brasília, sem fuso ("2026-12-02T10:00:00"): exibir como estão. */
+
+export type StatusAgendamentoDashboard =
+  | 'Agendado' | 'Confirmado' | 'EmAtendimento' | 'Realizado' | 'Falta' | 'Cancelado';
+
+export interface DashboardAgendamento {
+  id: string;
+  inicio: string;
+  fim: string;
+  status: StatusAgendamentoDashboard | string;
+  pacienteId: string;
+  pacienteNome: string;
+  pacienteTelefone: string | null;
+  profissionalId: string;
+  profissionalNome: string;
+}
+
+export interface DashboardEscopo {
+  /** "profissional": agenda, retorno, financeiro e indicadores são só do profissional logado. */
+  tipo: 'clinica' | 'profissional' | string;
+  profissionalId: string | null;
+  profissionalNome: string | null;
+}
+
+export interface DashboardHoje {
+  data: string;
+  total: number;
+  porStatus: {
+    agendados: number;
+    confirmados: number;
+    emAtendimento: number;
+    realizados: number;
+    faltas: number;
+    cancelados: number;
+  };
+  proximo: DashboardAgendamento | null;
+  /** Ordenados por horário. */
+  agendamentos: DashboardAgendamento[];
+}
+
+export interface DashboardDia {
+  data: string;
+  total: number;
+}
+
+export interface DashboardProximosDias {
+  /** Sempre 7 dias, a partir de amanhã, inclusive com total 0. */
+  dias: DashboardDia[];
+  /** Agendamentos de amanhã com status "Agendado". */
+  amanhaNaoConfirmados: DashboardAgendamento[];
+}
+
+export interface DashboardAniversariante {
+  pacienteId: string;
+  nome: string;
+  telefone: string | null;
+  dataAniversario: string;
+  /** Idade que completa. */
+  idade: number;
+  hoje: boolean;
+}
+
+export interface DashboardPacienteRetorno {
+  pacienteId: string;
+  nome: string;
+  telefone: string | null;
+  ultimoAtendimento: string;
+  mesesDesdeUltimoAtendimento: number;
+}
+
+export interface DashboardPacientes {
+  total: number;
+  novosMes: number;
+  novosMesAnterior: number;
+  aniversariantes: DashboardAniversariante[];
+  retorno: {
+    mesesSemAtendimento: number;
+    /** Total real; a lista traz no máximo 10. */
+    total: number;
+    pacientes: DashboardPacienteRetorno[];
+  };
+}
+
+export interface DashboardPagamentoVencido {
+  pagamentoId: string;
+  pacienteId: string;
+  pacienteNome: string;
+  pacienteTelefone: string | null;
+  valor: number;
+  dataVencimento: string;
+  diasEmAtraso: number;
+}
+
+export interface DashboardFinanceiro {
+  recebidoMes: number;
+  recebidoMesAnterior: number;
+  /** null quando o mês anterior foi zero. */
+  variacaoPercentual: number | null;
+  aReceber30Dias: number;
+  vencidos: {
+    /** Total real; a lista traz no máximo 10. */
+    quantidade: number;
+    valor: number;
+    maisAntigos: DashboardPagamentoVencido[];
+  };
+}
+
+export interface DashboardIndicadores {
+  periodoDias: number;
+  agendamentosNoPeriodo: number;
+  faltas: number;
+  cancelamentos: number;
+  /** Em %, de 0 a 100. */
+  taxaFaltas: number;
+  /** Em %, de 0 a 100. */
+  taxaCancelamentos: number;
+  atendimentosEmAberto: number;
+  pacientesSemAnamnese: number;
+}
+
+export type DashboardSeveridade = 'critico' | 'aviso' | 'info';
+
+export interface DashboardAlerta {
+  /** Novos tipos podem surgir: tipo desconhecido mostra só a mensagem. */
+  tipo: string;
+  severidade: DashboardSeveridade | string;
+  /** Texto pronto, em português. */
+  mensagem: string;
+}
+
+export interface Dashboard {
+  /** "Agora" da tela, no horário de Brasília. */
+  geradoEm: string;
+  escopo: DashboardEscopo;
+  hoje: DashboardHoje;
+  proximosDias: DashboardProximosDias;
+  pacientes: DashboardPacientes;
+  /** null para a secretária: o bloco financeiro não é renderizado. */
+  financeiro: DashboardFinanceiro | null;
+  indicadores: DashboardIndicadores;
+  /** Já ordenados: crítico → aviso → info. */
+  alertas: DashboardAlerta[];
+}

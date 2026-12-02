@@ -13,6 +13,7 @@ import { Professionals } from './presentation/pages/Professionals';
 import { Settings } from './presentation/pages/Settings';
 import { Profile } from './presentation/pages/Profile';
 import { DocumentoPendente } from './presentation/pages/DocumentoPendente';
+import { Dashboard } from './presentation/pages/Dashboard';
 import { obterMinhaAssinatura } from './infrastructure/api/assinaturaService';
 import { AuthProvider, useAuth } from './application/contexts/AuthContext';
 import { Toaster } from 'react-hot-toast';
@@ -54,9 +55,9 @@ function AssinaturaGuard({ children }: { children: React.ReactNode }) {
   return children;
 }
 
+/** A tela inicial é o Dashboard, para todos os perfis. */
 function HomeRedirect() {
-  const { isSecretaria } = useAuth();
-  return <Navigate to={isSecretaria ? '/agenda' : '/pacientes'} replace />;
+  return <Navigate to="/dashboard" replace />;
 }
 
 function App() {
@@ -81,6 +82,9 @@ function App() {
             <Route path="profissionais" element={<Professionals />} />
             <Route path="configuracoes" element={<Settings />} />
             <Route path="perfil" element={<Profile />} />
+            <Route path="dashboard" element={<Dashboard />} />
+            {/* O assistente de onboarding agora fica dentro do Dashboard. */}
+            <Route path="onboarding" element={<Navigate to="/dashboard" replace />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

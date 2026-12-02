@@ -39,7 +39,8 @@ export function Login() {
         setPaymentLink(data.paymentLink);
       } else if (data && data.accessToken) {
         login(data);
-        navigate('/');
+        // Com onboardingPendente, o Dashboard abre o assistente no topo da tela.
+        navigate('/dashboard');
       } else if (data) {
         // Assinatura bloqueada sem link de pagamento (ex.: secretária). Não confiar no
         // subscriptionStatus: ele pode vir "TrialAtivo" mesmo com o trial vencido.

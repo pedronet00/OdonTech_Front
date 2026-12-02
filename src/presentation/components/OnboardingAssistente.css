@@ -1,0 +1,343 @@
+/* Assistente de onboarding: card no topo do Dashboard, no mesmo estilo dos outros blocos.
+   Recolhido por padrão (cabeçalho + stepper); o formulário abre ao clicar numa etapa. */
+
+.onb-assistente {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.onb-linha-estado {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+/* Cabeçalho */
+.onb-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.onb-topo-icone {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 132, 199, 0.1);
+  color: var(--primary);
+}
+
+.onb-topo-texto { flex: 1; min-width: 180px; }
+
+.onb-topo-texto h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.onb-topo-texto p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.onb-topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.onb-btn-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.onb-btn-sm:disabled { cursor: not-allowed; }
+.onb-btn-sm.btn-secondary:disabled { color: var(--text-muted); }
+
+.onb-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.onb-link:hover:not(:disabled) { color: var(--text-main); text-decoration: underline; }
+.onb-link:disabled { opacity: 0.6; cursor: default; }
+
+/* Stepper: círculos ligados por uma linha */
+.onb-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+
+.onb-step { position: relative; flex: 1; min-width: 0; }
+
+/* Linha até a próxima etapa, atrás do círculo */
+.onb-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 21px;
+  left: calc(50% + 18px);
+  right: calc(-50% + 18px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--border-subtle);
+}
+
+/* Verde só entre duas etapas concluídas */
+.onb-step.concluida:has(+ .onb-step.concluida)::after { background: var(--success); }
+
+.onb-step-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: center;
+}
+
+.onb-step-btn:hover { background: var(--bg-surface-hover); }
+.onb-step-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.onb-step-marca {
+  position: relative;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 2px solid var(--border-light);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.onb-step.concluida .onb-step-marca {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+
+.onb-step.aberta .onb-step-marca {
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.14);
+}
+
+.onb-step.aberta.concluida .onb-step-marca { color: #fff; background: var(--success); }
+
+.onb-step-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.onb-step-nome {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.onb-step.aberta .onb-step-nome { color: var(--primary); }
+
+.onb-step-situacao {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.onb-step-situacao.obrigatoria { color: var(--warning); font-weight: 600; }
+.onb-step.concluida .onb-step-situacao { color: var(--success); }
+
+/* Etapa aberta: continua no mesmo card, separada por uma linha */
+.onb-etapa {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.onb-etapa-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.onb-etapa-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.onb-fechar {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.onb-fechar:hover { background: var(--bg-surface-hover); color: var(--text-main); }
+
+.onb-pendencias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.onb-pendencias li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(217, 119, 6, 0.1);
+  color: var(--warning);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.onb-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.onb-form-linha {
+  flex-direction: row;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.onb-form-linha .form-group { flex: 1; min-width: 200px; }
+
+.onb-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.onb-check input { accent-color: var(--primary); width: 16px; height: 16px; }
+
+.onb-form-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.onb-erro {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.82rem;
+  flex-basis: 100%;
+}
+
+.onb-form-acoes .onb-erro { flex-basis: auto; flex: 1; }
+
+.onb-muted {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.onb-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .onb-assistente { padding: 16px; }
+  .onb-topo-acoes { width: 100%; justify-content: space-between; }
+  .onb-step-situacao { display: none; }
+  .onb-step-nome { font-size: 0.72rem; white-space: normal; }
+}
+
+/* Faixa no Layout para voltar ao assistente */
+.onb-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(2, 132, 199, 0.08);
+  border: 1px solid rgba(2, 132, 199, 0.2);
+  color: var(--text-main);
+  font-size: 0.88rem;
+}
+
+.onb-banner span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.onb-banner span svg { color: var(--primary); }
+
+.onb-banner a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.onb-banner a:hover { text-decoration: underline; }
