@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { UserPlus, Search, MoreVertical, Edit, Trash2, FileText, ClipboardList, Save, X, DollarSign, Plus, Check, Ban, Link, Share2 } from 'lucide-react';
+import { UserPlus, Search, MoreVertical, Edit, Trash2, FileText, ClipboardList, Save, X, DollarSign, Plus, Check, Ban, Link, Share2, UserX, UserCheck } from 'lucide-react';
 import { useAuth } from '../../application/contexts/AuthContext';
 import ApiClient from '../../infrastructure/api/apiClient';
+import { inativarPaciente, reativarPaciente } from '../../infrastructure/api/pacienteService';
+import { errorMessage } from '../../utils/apiErrors';
 import type { Patient, FichaAnamnese, Pagamento, NovoPagamento, CondicoesCardiacas, CondicoesRespiratorias, DeficienciaNecessidadeEspecial, DoencasAlteracoesNoSangue } from '../../domain/models/types';
 import { FormaPagamentoEnum, StatusPagamentoEnum } from '../../domain/models/types';
 import toast from 'react-hot-toast';
@@ -127,6 +129,7 @@ export function Patients() {
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [statusTab, setStatusTab] = useState<'ativos' | 'inativos'>('ativos');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -153,7 +156,8 @@ export function Patients() {
     if (!user?.clinica_id) return;
     try {
       setLoading(true);
-      const data = await ApiClient.get<Patient[]>(`/pacientes/clinica/${user.clinica_id}`);
+      // A gestão de pacientes mostra ativos e inativos; os campos de seleção pedem só os ativos.
+      const data = await ApiClient.get<Patient[]>(`/pacientes/clinica/${user.clinica_id}?incluirInativos=true`);
       setPatients(data);
     } catch (err: any) {
       setError(err.message || 'Não foi possível carregar a lista de pacientes.');
@@ -166,22 +170,43 @@ export function Patients() {
     fetchPatients();
   }, [user?.clinica_id, token]);
 
-  const handleDelete = async (id: string) => {
+  const handleToggleAtivo = async (patient: Patient) => {
+    setActiveDropdown(null);
+    if (patient.ativo) {
+      const confirmed = await confirmAction({
+        title: 'Inativar paciente?',
+        text: `O histórico de ${patient.nome} (agendamentos, atendimentos, termos e pagamentos) é mantido, mas ele não poderá ser agendado nem receber novos atendimentos até ser reativado.`,
+        confirmText: 'Sim, inativar',
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
+    try {
+      await (patient.ativo ? inativarPaciente(patient.id) : reativarPaciente(patient.id));
+      toast.success(patient.ativo ? 'Paciente inativado.' : 'Paciente reativado.');
+      await fetchPatients();
+    } catch (err) {
+      // Ex.: reativar com o plano no limite de pacientes ativos (400).
+      toast.error(errorMessage(err, 'Erro ao atualizar o paciente.'));
+    }
+  };
+
+  const handleDelete = async (patient: Patient) => {
     setActiveDropdown(null);
     const confirmed = await confirmAction({
-      title: 'Excluir paciente?',
-      text: 'Tem certeza que deseja excluir o cadastro deste paciente?',
+      title: 'Excluir paciente permanentemente?',
+      text: `O cadastro de ${patient.nome} será apagado e não poderá ser recuperado. Pacientes com histórico (agendamentos, atendimentos, termos ou pagamentos) não podem ser excluídos.`,
       confirmText: 'Sim, excluir',
       danger: true,
     });
     if (!confirmed) return;
     try {
-      await ApiClient.delete(`/pacientes/${id}`);
-      setPatients(prev => prev.filter(p => p.id !== id));
-      setActiveDropdown(null);
-      toast.success('Paciente excluído com sucesso!');
-    } catch (err: any) {
-      toast.error(err.message);
+      await ApiClient.delete(`/pacientes/${patient.id}`);
+      setPatients(prev => prev.filter(p => p.id !== patient.id));
+      toast.success('Paciente excluído permanentemente.');
+    } catch (err) {
+      // Ex.: paciente com histórico (400): mostra o motivo que a API devolve.
+      toast.error(errorMessage(err, 'Não foi possível excluir o paciente.'), { duration: 6000 });
     }
   };
 
@@ -584,7 +609,7 @@ export function Patients() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm]);
+  }, [searchTerm, statusTab]);
 
   const normalizeText = (text: string) =>
     text
@@ -596,10 +621,22 @@ export function Patients() {
 
   const normalizedSearch = normalizeText(searchTerm);
 
-  const filteredPatients = patients.filter(p =>
+  // A busca vale para as duas listas; as contagens das abas já refletem a busca.
+  const searchedPatients = patients.filter(p =>
     normalizeText(p.nome).includes(normalizedSearch)
-  );  
+  );
+  const activePatients = searchedPatients.filter(p => p.ativo);
+  const inactivePatients = searchedPatients.filter(p => !p.ativo);
+  const filteredPatients = statusTab === 'ativos' ? activePatients : inactivePatients;
+  const emptyMessage = normalizedSearch
+    ? 'Nenhum paciente encontrado para a busca.'
+    : statusTab === 'ativos' ? 'Nenhum paciente ativo.' : 'Nenhum paciente inativo.';
   const totalPages = Math.ceil(filteredPatients.length / ITEMS_PER_PAGE);
+
+  // Ao inativar/reativar/excluir o último paciente da página, volta para a última página existente.
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) setCurrentPage(totalPages);
+  }, [totalPages, currentPage]);
   const paginatedPatients = filteredPatients.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   const toggleDropdown = (id: string) => {
@@ -636,6 +673,21 @@ export function Patients() {
         </div>
       </div>
 
+      <div className="tabs-container">
+        <button
+          className={`tab-button ${statusTab === 'ativos' ? 'active' : ''}`}
+          onClick={() => setStatusTab('ativos')}
+        >
+          <UserCheck size={18} /> Ativos ({activePatients.length})
+        </button>
+        <button
+          className={`tab-button ${statusTab === 'inativos' ? 'active' : ''}`}
+          onClick={() => setStatusTab('inativos')}
+        >
+          <UserX size={18} /> Inativos ({inactivePatients.length})
+        </button>
+      </div>
+
       <div className="glass-panel" style={{ padding: '24px' }}>
         <div style={{ marginBottom: '24px', position: 'relative' }}>
           <Search size={18} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--text-muted)' }} />
@@ -669,8 +721,13 @@ export function Patients() {
                 <td colSpan={5} style={{ textAlign: 'center', padding: '32px', color: '#ef4444' }}>{error}</td>
               </tr>
             ) : paginatedPatients.map(patient => (
-              <tr key={patient.id}>
-                <td data-label="Nome" style={{ fontWeight: 600, color: 'var(--primary)' }}>{patient.nome}</td>
+              <tr key={patient.id} style={{ opacity: patient.ativo ? 1 : 0.6 }}>
+                <td data-label="Nome" style={{ fontWeight: 600, color: 'var(--primary)' }}>
+                  <div className="flex-row items-center gap-2">
+                    {patient.nome}
+                    {!patient.ativo && <span className="badge badge-warning">Inativo</span>}
+                  </div>
+                </td>
                 <td data-label="Contato">
                   <div className="flex-col" style={{ alignItems: 'flex-start' }}>
                     <span>{patient.telefone}</span>
@@ -740,12 +797,32 @@ export function Patients() {
                           <Edit size={16} /> Editar
                         </button>
                         {!isSecretaria && (
-                          <button
-                            className="dropdown-item danger"
-                            onClick={() => handleDelete(patient.id)}
-                          >
-                            <Trash2 size={16} /> Excluir
-                          </button>
+                          <>
+                            {/* Ativo: só inativar (preserva o histórico). Inativo: reativar ou excluir de vez. */}
+                            {patient.ativo ? (
+                              <button
+                                className="dropdown-item danger"
+                                onClick={() => handleToggleAtivo(patient)}
+                              >
+                                <UserX size={16} /> Inativar
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  className="dropdown-item"
+                                  onClick={() => handleToggleAtivo(patient)}
+                                >
+                                  <UserCheck size={16} /> Reativar
+                                </button>
+                                <button
+                                  className="dropdown-item danger"
+                                  onClick={() => handleDelete(patient)}
+                                >
+                                  <Trash2 size={16} /> Excluir permanentemente
+                                </button>
+                              </>
+                            )}
+                          </>
                         )}
                       </div>
                     )}
@@ -753,10 +830,10 @@ export function Patients() {
                 </td>
               </tr>
             ))}
-            {filteredPatients.length === 0 && (
+            {!loading && !error && filteredPatients.length === 0 && (
               <tr>
                 <td colSpan={5} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-                  Nenhum paciente encontrado.
+                  {emptyMessage}
                 </td>
               </tr>
             )}

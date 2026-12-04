@@ -144,7 +144,8 @@ export function Records() {
       const [aData, pList, configData] = await Promise.all([
         ApiClient.get<Atendimento[]>(`/atendimentos/paciente/${id}`),
         user?.clinica_id
-          ? ApiClient.get<Patient[]>(`/pacientes/clinica/${user.clinica_id}`)
+          // Inclui inativos: o prontuário de um paciente inativo continua acessível.
+          ? ApiClient.get<Patient[]>(`/pacientes/clinica/${user.clinica_id}?incluirInativos=true`)
           : Promise.resolve([]),
         user?.clinica_id
           ? ApiClient.get<any>(`/clinicas/configuracoes/${user.clinica_id}`).catch(() => null)
@@ -627,6 +628,9 @@ export function Records() {
               <div className="flex-col gap-1">
                 <div className="flex-row items-center gap-2" style={{ flexWrap: 'wrap' }}>
                   <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0 }}>{patient.nome}</h2>
+                  {!patient.ativo && (
+                    <span className="badge badge-warning" title="Histórico mantido; não pode receber novos atendimentos">Inativo</span>
+                  )}
                   {patient.convenio && convenioMap[patient.convenio] && (
                     <span className="badge" style={{ background: 'rgba(2, 132, 199, 0.1)', color: 'var(--primary)', border: '1px solid rgba(2, 132, 199, 0.2)', padding: '2px 8px', borderRadius: '6px', fontSize: '0.75rem' }}>
                       {convenioMap[patient.convenio]}
