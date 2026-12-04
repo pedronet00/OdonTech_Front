@@ -20,6 +20,8 @@ export interface Patient {
   clinicaId: string;
   nomeClinica?: string;
   possuiFichaAnamnese?: boolean;
+  /** Inativo: mantém o histórico, mas não recebe novos agendamentos/atendimentos. */
+  ativo: boolean;
 
   endereco?: Endereco | null;
   profissao?: string | null;
