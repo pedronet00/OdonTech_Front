@@ -16,8 +16,10 @@ import {
   ArrowRight,
   LayoutDashboard
 } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useAuth } from '../../application/contexts/AuthContext';
+import { NovidadesButton, NovidadesPanel } from './novidades/NovidadesPanel';
+import { useNovidades } from './novidades/useNovidades';
 import './Layout.css';
 import './OnboardingAssistente.css';
 
@@ -30,6 +32,17 @@ export function Layout() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     return localStorage.getItem('sidebar-collapsed') === 'true';
   });
+
+  const novidades = useNovidades(user?.sub);
+  const [isNovidadesOpen, setIsNovidadesOpen] = useState(false);
+  const { carregar: carregarNovidades } = novidades;
+
+  const openNovidades = () => {
+    setIsMobileMenuOpen(false);
+    setIsNovidadesOpen(true);
+    carregarNovidades();
+  };
+  const closeNovidades = useCallback(() => setIsNovidadesOpen(false), []);
 
   const handleLogout = () => {
     logout();
@@ -46,9 +59,12 @@ export function Layout() {
     <div className="layout-container animate-fade-in">
       <div className="mobile-header">
         <img src="/odontech_logo_horizontal_azul.svg" alt="OdonTech" className="mobile-logo" />
-        <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
-          {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <NovidadesButton total={novidades.total} onClick={openNovidades} className="nov-mobile-btn" />
+          <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </div>
 
       {isMobileMenuOpen && (
@@ -141,6 +157,14 @@ export function Layout() {
             <UserRound className="nav-icon" />
             {!isSidebarCollapsed && <span>Meu perfil</span>}
           </NavLink>
+
+          <NovidadesButton
+            total={novidades.total}
+            onClick={openNovidades}
+            className="nav-item w-full nav-item-button"
+            showLabel={!isSidebarCollapsed}
+          />
+
           <button
             className="nav-item w-full"
             onClick={handleLogout}
@@ -204,6 +228,18 @@ export function Layout() {
           <Outlet />
         </div>
       </main>
+
+      {isNovidadesOpen && (
+        <NovidadesPanel
+          novidades={novidades.novidades}
+          loading={novidades.loading}
+          error={novidades.error}
+          onClose={closeNovidades}
+          onRetry={carregarNovidades}
+          onMarcarComoVista={novidades.marcarComoVista}
+          onMarcarTodas={novidades.marcarTodasComoVistas}
+        />
+      )}
     </div>
   );
 }

@@ -276,3 +276,11 @@ a.user-avatar { text-decoration: none; }
     padding: 16px;
   }
 }
+
+/* Item da barra lateral que é um <button> (ex.: Novidades). */
+.nav-item-button {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+}

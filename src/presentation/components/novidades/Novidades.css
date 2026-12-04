@@ -1,0 +1,196 @@
+/* ---------- Sino + badge ---------- */
+
+.nov-bell {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.nov-badge {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #1e293b;
+}
+
+/* Botão no cabeçalho mobile (fundo claro). */
+.nov-mobile-btn {
+  display: flex;
+  padding: 8px;
+  background: transparent;
+  color: var(--text-main);
+  border: none;
+  cursor: pointer;
+}
+
+.nov-mobile-btn .nav-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.nov-mobile-btn .nov-badge {
+  box-shadow: 0 0 0 2px var(--bg-surface);
+}
+
+/* ---------- Gaveta ---------- */
+
+.nov-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(2px);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 9999;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.nov-panel {
+  width: 420px;
+  max-width: 100vw;
+  height: 100%;
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  animation: nov-slide-in 0.22s var(--transition-smooth);
+}
+
+@keyframes nov-slide-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.nov-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.nov-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.nov-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nov-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.nov-link:hover {
+  background: var(--bg-surface-hover);
+}
+
+.nov-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.nov-state {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.nov-state-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--danger);
+}
+
+.nov-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nov-item {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.nov-item.is-unread {
+  background: rgba(2, 132, 199, 0.04);
+}
+
+.nov-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nov-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+.nov-item-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-main);
+}
+
+.nov-item.is-unread .nov-item-title {
+  font-weight: 700;
+}
+
+.nov-item-date {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.nov-item-text {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-main);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.nov-item-actions:not(:empty) {
+  margin-top: 6px;
+  margin-left: -6px;
+}
