@@ -749,3 +749,15 @@ export interface Dashboard {
   /** Já ordenados: crítico → aviso → info. */
   alertas: DashboardAlerta[];
 }
+
+/** Aviso do sistema para os usuários da clínica. A leitura é por usuário. */
+export interface Novidade {
+  id: string;
+  titulo: string;
+  /** Texto simples, com quebras de linha. */
+  conteudo: string;
+  /** Sem fuso ("2026-12-04T10:00:00"). */
+  publicadaEm: string;
+  visualizada: boolean;
+  visualizadaEm: string | null;
+}
