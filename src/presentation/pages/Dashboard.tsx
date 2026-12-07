@@ -127,9 +127,9 @@ export function Dashboard() {
         return { label: 'Informar CPF/CNPJ', onClick: () => navigate('/configuracoes') };
       case 'cro-pendente':
         return { label: 'Informar CRO', onClick: () => navigate('/perfil') };
-      case 'pagamentos-vencidos':
+      case 'atendimentos-devendo':
         return data?.financeiro
-          ? { label: 'Ver vencidos', onClick: () => rolarAte('db-vencidos') }
+          ? { label: 'Ver atendimentos', onClick: () => rolarAte('db-devendo') }
           : { label: 'Abrir financeiro', onClick: () => navigate('/financeiro') };
       case 'confirmar-agendamentos-amanha':
         return { label: 'Ver lista', onClick: () => rolarAte('db-confirmar') };
@@ -328,32 +328,32 @@ export function Dashboard() {
                 )}
               </Bloco>
 
-              {/* 7. Pagamentos vencidos (só com financeiro) */}
+              {/* 7. Atendimentos em débito do mês atual (só com financeiro) */}
               {data.financeiro && (
-                <Bloco id="db-vencidos" className="db-ordem-7" icone={<CircleDollarSign size={18} />} titulo="Pagamentos vencidos"
-                  acao={data.financeiro.vencidos.quantidade > data.financeiro.vencidos.maisAntigos.length && (
-                    <Link to="/financeiro" className="db-link">Ver todos ({data.financeiro.vencidos.quantidade})</Link>
+                <Bloco id="db-devendo" className="db-ordem-7" icone={<CircleDollarSign size={18} />} titulo="Atendimentos em débito (mês atual)"
+                  acao={data.financeiro.devendo.quantidade > data.financeiro.devendo.atendimentos.length && (
+                    <Link to="/financeiro" className="db-link">Ver todos ({data.financeiro.devendo.quantidade})</Link>
                   )}>
-                  {data.financeiro.vencidos.quantidade === 0 ? (
-                    <p className="db-vazio-texto">Nenhum pagamento vencido.</p>
+                  {data.financeiro.devendo.quantidade === 0 ? (
+                    <p className="db-vazio-texto">Nenhum atendimento em débito neste mês.</p>
                   ) : (
                     <>
-                      <p className="db-bloco-desc">
-                        {plural(data.financeiro.vencidos.quantidade, 'pagamento vencido', 'pagamentos vencidos')} · <strong>{moeda(data.financeiro.vencidos.valor)}</strong>
+                      <p className="db-bloco-desc"
+                        title="Atendimentos deste mês (não cancelados) em que o total pago é menor que o valor do atendimento. Pagamentos pendentes ou cancelados não contam como pagos.">
+                        {plural(data.financeiro.devendo.quantidade, 'atendimento em débito', 'atendimentos em débito')} · <strong>{moeda(data.financeiro.devendo.valor)}</strong> em aberto
                       </p>
                       <ul className="db-lista">
-                        {data.financeiro.vencidos.maisAntigos.map(v => (
-                          <li key={v.pagamentoId} className="db-linha">
+                        {data.financeiro.devendo.atendimentos.map(a => (
+                          <li key={a.atendimentoId} className="db-linha">
                             <span className="db-linha-quem">
-                              <Link to={`/prontuarios/${v.pacienteId}`}><strong>{v.pacienteNome}</strong></Link>
+                              <Link to={`/prontuarios/${a.pacienteId}`}><strong>{a.pacienteNome}</strong></Link>
+                              <small>{diaMes(a.dataAtendimento)} · {a.descricao} · {a.profissionalNome}</small>
                               <small>
-                                {moeda(v.valor)} · venceu em {diaMes(v.dataVencimento)} ·{' '}
-                                <span className={v.diasEmAtraso > 30 ? 'db-atraso-grave' : 'db-atraso'}>
-                                  {plural(v.diasEmAtraso, 'dia')} em atraso
-                                </span>
+                                {moeda(a.valorPago)} de {moeda(a.valorAtendimento)} ·{' '}
+                                <span className="db-devendo">devendo {moeda(a.valorDevido)}</span>
                               </small>
                             </span>
-                            <Contato telefone={v.pacienteTelefone} />
+                            <Contato telefone={a.pacienteTelefone} />
                           </li>
                         ))}
                       </ul>
