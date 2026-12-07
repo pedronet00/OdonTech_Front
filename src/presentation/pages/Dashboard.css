@@ -510,9 +510,8 @@
 
 .db-aniver-hoje .db-linha-quem strong { white-space: normal; }
 
-/* Vencidos */
-.db-atraso { color: var(--warning); font-weight: 600; }
-.db-atraso-grave { color: var(--danger); font-weight: 700; }
+/* Atendimentos em débito */
+.db-devendo { color: var(--danger); font-weight: 700; }
 
 /* Indicadores */
 .db-indicadores {
@@ -613,7 +612,7 @@
   .db-skel { animation: none; }
 }
 
-/* Mobile: uma coluna, na ordem do layout (agenda, 7 dias, retorno, aniversariantes, vencidos, indicadores) */
+/* Mobile: uma coluna, na ordem do layout (agenda, 7 dias, retorno, aniversariantes, em débito, indicadores) */
 @media (max-width: 960px) {
   .db-grid { display: flex; flex-direction: column; }
   .db-col { display: contents; }

@@ -689,14 +689,18 @@ export interface DashboardPacientes {
   };
 }
 
-export interface DashboardPagamentoVencido {
-  pagamentoId: string;
+/** Atendimento do mês atual em que a soma dos pagamentos "Pago" é menor que o valor do atendimento. */
+export interface DashboardAtendimentoDevendo {
+  atendimentoId: string;
+  dataAtendimento: string;
+  descricao: string;
   pacienteId: string;
   pacienteNome: string;
   pacienteTelefone: string | null;
-  valor: number;
-  dataVencimento: string;
-  diasEmAtraso: number;
+  profissionalNome: string;
+  valorAtendimento: number;
+  valorPago: number;
+  valorDevido: number;
 }
 
 export interface DashboardFinanceiro {
@@ -705,11 +709,14 @@ export interface DashboardFinanceiro {
   /** null quando o mês anterior foi zero. */
   variacaoPercentual: number | null;
   aReceber30Dias: number;
-  vencidos: {
+  /** Atendimentos do mês atual (não cancelados, valor > 0) ainda não quitados. */
+  devendo: {
     /** Total real; a lista traz no máximo 10. */
     quantidade: number;
+    /** Soma do que falta pagar. */
     valor: number;
-    maisAntigos: DashboardPagamentoVencido[];
+    /** Do atendimento mais antigo para o mais novo. */
+    atendimentos: DashboardAtendimentoDevendo[];
   };
 }
 
