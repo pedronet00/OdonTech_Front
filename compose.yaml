@@ -1,0 +1,11 @@
+name: odontech-front
+services:
+  odontech_front:
+    build: .
+    container_name: odontech_front
+    restart: unless-stopped
+    networks: [infra]
+
+networks:
+  infra:
+    external: true
