@@ -227,6 +227,12 @@ export function Layout() {
           )}
           <Outlet />
         </div>
+        <footer className="app-footer">
+          Feito por{' '}
+          <a href="https://agnustech.com.br/" target="_blank" rel="noopener noreferrer">
+            Agnus
+          </a>
+        </footer>
       </main>
 
       {isNovidadesOpen && (
