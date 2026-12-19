@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { API_BASE_URL } from '../../infrastructure/config/api';
 import { applyCpfMask, applyPhoneMask, applyCepMask } from '../../utils/masks';
 import './CadastroIntegrado.css';
+import { useTheme } from '../../application/contexts/ThemeContext';
 
 // Mapping for conveniences
 const convenioMap: { [key: number]: string } = {
@@ -25,6 +26,7 @@ interface MetadataResponse {
 
 export function CadastroIntegrado() {
   const { guid } = useParams<{ guid: string }>();
+  const { isDark } = useTheme();
 
   // Page states
   const [loading, setLoading] = useState(true);
@@ -601,7 +603,7 @@ export function CadastroIntegrado() {
       {/* Header */}
       <div className="public-header">
         <div className="flex-row items-center gap-3">
-          <img src="/odontech_logo_horizontal_azul.svg" alt="OdonTech" className="public-logo" />
+          <img src={isDark ? '/odontech_logo_horizontal_branco.svg' : '/odontech_logo_horizontal_azul.svg'} alt="OdonTech" className="public-logo" />
         </div>
         <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
           {metadata?.tipoCadastro === 'SomenteAnamnese' ? 'Ficha de Anamnese' : 'Paciente & Anamnese'}

@@ -16,6 +16,7 @@ import { DocumentoPendente } from './presentation/pages/DocumentoPendente';
 import { Dashboard } from './presentation/pages/Dashboard';
 import { obterMinhaAssinatura } from './infrastructure/api/assinaturaService';
 import { AuthProvider, useAuth } from './application/contexts/AuthContext';
+import { ForceLightTheme, ThemeProvider } from './application/contexts/ThemeContext';
 import { Toaster } from 'react-hot-toast';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
@@ -62,35 +63,40 @@ function HomeRedirect() {
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Toaster position="top-right" />
-        <Routes>
-          <Route path="/entrar" element={<Login />} />
-          <Route path="/entrar/admin" element={<AdminLogin />} />
-          <Route path="/registro" element={<RegistroClinica />} />
-          <Route path="/cadastro-integrado/:guid" element={<CadastroIntegrado />} />
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Toaster
+            position="top-right"
+            toastOptions={{ style: { background: 'var(--bg-surface)', color: 'var(--text-main)', border: '1px solid var(--border-subtle)' } }}
+          />
+          <Routes>
+            <Route path="/entrar" element={<ForceLightTheme><Login /></ForceLightTheme>} />
+            <Route path="/entrar/admin" element={<ForceLightTheme><AdminLogin /></ForceLightTheme>} />
+            <Route path="/registro" element={<ForceLightTheme><RegistroClinica /></ForceLightTheme>} />
+            <Route path="/cadastro-integrado/:guid" element={<ForceLightTheme><CadastroIntegrado /></ForceLightTheme>} />
 
-          <Route path="/documento-pendente" element={<PrivateRoute><DocumentoPendente /></PrivateRoute>} />
+            <Route path="/documento-pendente" element={<PrivateRoute><DocumentoPendente /></PrivateRoute>} />
 
-          <Route path="/" element={<PrivateRoute><AssinaturaGuard><Layout /></AssinaturaGuard></PrivateRoute>}>
-            <Route index element={<HomeRedirect />} />
-            <Route path="pacientes" element={<Patients />} />
-            <Route path="prontuarios/:id" element={<Records />} />
-            <Route path="agenda" element={<Schedule />} />
-            <Route path="financeiro" element={<ProfissionalRoute><Finance /></ProfissionalRoute>} />
-            <Route path="profissionais" element={<Professionals />} />
-            <Route path="configuracoes" element={<Settings />} />
-            <Route path="perfil" element={<Profile />} />
-            <Route path="dashboard" element={<Dashboard />} />
-            {/* O assistente de onboarding agora fica dentro do Dashboard. */}
-            <Route path="onboarding" element={<Navigate to="/dashboard" replace />} />
-          </Route>
+            <Route path="/" element={<PrivateRoute><AssinaturaGuard><Layout /></AssinaturaGuard></PrivateRoute>}>
+              <Route index element={<HomeRedirect />} />
+              <Route path="pacientes" element={<Patients />} />
+              <Route path="prontuarios/:id" element={<Records />} />
+              <Route path="agenda" element={<Schedule />} />
+              <Route path="financeiro" element={<ProfissionalRoute><Finance /></ProfissionalRoute>} />
+              <Route path="profissionais" element={<Professionals />} />
+              <Route path="configuracoes" element={<Settings />} />
+              <Route path="perfil" element={<Profile />} />
+              <Route path="dashboard" element={<Dashboard />} />
+              {/* O assistente de onboarding agora fica dentro do Dashboard. */}
+              <Route path="onboarding" element={<Navigate to="/dashboard" replace />} />
+            </Route>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

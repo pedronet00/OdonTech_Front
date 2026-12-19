@@ -44,8 +44,8 @@
 .tv-tag {
   padding: 1px 8px;
   border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--warning-soft);
+  color: var(--warning-text);
   font-size: 0.72rem;
   font-weight: 600;
 }
