@@ -466,7 +466,7 @@
   padding: 6px 10px;
   border-radius: 8px;
   background: var(--text-main);
-  color: #fff;
+  color: var(--bg-surface);
   font-size: 0.75rem;
   white-space: nowrap;
   pointer-events: none;

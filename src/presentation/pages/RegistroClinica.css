@@ -326,7 +326,7 @@
 }
 
 .registro-form-group input::placeholder {
-  color: #94a3b8;
+  color: var(--text-subtle);
 }
 
 .registro-form-group .input-hint {
@@ -346,7 +346,7 @@
   flex: 1;
   height: 4px;
   border-radius: 2px;
-  background: #e2e8f0;
+  background: var(--border-subtle);
   transition: background 0.3s ease;
 }
 
@@ -418,9 +418,9 @@
 
 /* Error message */
 .registro-error {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fee2e2;
+  background: var(--danger-softer);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
   padding: 10px 14px;
   border-radius: 8px;
   font-size: 0.85rem;
@@ -460,7 +460,7 @@
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: #d1fae5;
+  background: var(--success-soft);
   color: var(--success);
   display: flex;
   align-items: center;

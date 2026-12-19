@@ -172,25 +172,25 @@ input:checked + .slider:before {
 
 .assinatura-badge-ativa {
   background: rgba(5, 150, 105, 0.1);
-  color: #059669;
+  color: var(--success);
   border: 1px solid rgba(5, 150, 105, 0.2);
 }
 
 .assinatura-badge-trial {
   background: rgba(2, 132, 199, 0.1);
-  color: #0284c7;
+  color: var(--primary);
   border: 1px solid rgba(2, 132, 199, 0.2);
 }
 
 .assinatura-badge-inadimplente {
   background: rgba(217, 119, 6, 0.1);
-  color: #d97706;
+  color: var(--warning);
   border: 1px solid rgba(217, 119, 6, 0.2);
 }
 
 .assinatura-badge-cancelada {
   background: rgba(220, 38, 38, 0.1);
-  color: #dc2626;
+  color: var(--danger);
   border: 1px solid rgba(220, 38, 38, 0.2);
 }
 
@@ -262,7 +262,7 @@ input:checked + .slider:before {
 }
 
 .assinatura-callout-warning .assinatura-callout-title {
-  color: #b45309;
+  color: var(--warning-strong);
 }
 
 .assinatura-callout-info {

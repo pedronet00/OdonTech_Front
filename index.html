@@ -6,6 +6,17 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // Aplica o tema antes do primeiro paint (evita piscar claro→escuro)
+    (function () {
+      try {
+        // Claro por padrão; login/cadastro são sempre claros.
+        var publica = /^\/(entrar|registro|cadastro-integrado)(\/|$)/.test(location.pathname);
+        var t = !publica && localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
   <title>OdonTech - Gestão Odontológica</title>
 </head>
 

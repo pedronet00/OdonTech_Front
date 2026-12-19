@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { FileText, LogOut, AlertCircle, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../application/contexts/AuthContext';
+import { useTheme } from '../../application/contexts/ThemeContext';
 import { obterMinhaAssinatura } from '../../infrastructure/api/assinaturaService';
 import type { DocumentoCobrancaResponse } from '../../domain/models/types';
 import { DocumentoCobrancaForm } from '../components/DocumentoCobrancaForm';
@@ -16,6 +17,7 @@ import './DocumentoPendente.css';
  */
 export function DocumentoPendente() {
   const navigate = useNavigate();
+  const { isDark } = useTheme();
   const { logout, isSecretaria } = useAuth();
   const [paymentLink, setPaymentLink] = useState<string | null>(null);
   const [verificando, setVerificando] = useState(false);
@@ -54,7 +56,7 @@ export function DocumentoPendente() {
   return (
     <div className="doc-pendente-page">
       <div className="doc-pendente-card animate-fade-in">
-        <img src="/odontech_logo_horizontal_azul.svg" alt="OdonTech" className="doc-pendente-logo" />
+        <img src={isDark ? '/odontech_logo_horizontal_branco.svg' : '/odontech_logo_horizontal_azul.svg'} alt="OdonTech" className="doc-pendente-logo" />
         <div className="doc-pendente-icon" aria-hidden="true">
           <FileText size={32} />
         </div>

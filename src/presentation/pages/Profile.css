@@ -64,8 +64,8 @@
   border: 1px solid rgba(2, 132, 199, 0.2);
 }
 
-.pf-badge.is-secretaria { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
-.pf-badge.is-superadmin { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.pf-badge.is-secretaria { background: var(--violet-soft); color: var(--violet-text); border-color: var(--violet-border); }
+.pf-badge.is-superadmin { background: var(--warning-soft); color: var(--warning-text); border-color: var(--warning-border); }
 
 .pf-clinic {
   display: inline-flex;
@@ -268,7 +268,7 @@
 
 .pf-alert-body strong {
   display: block;
-  color: #b45309;
+  color: var(--warning-strong);
   font-size: 0.95rem;
 }
 

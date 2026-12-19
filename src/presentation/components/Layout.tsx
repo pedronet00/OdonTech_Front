@@ -14,10 +14,13 @@ import {
   UserRound,
   Rocket,
   ArrowRight,
-  LayoutDashboard
+  LayoutDashboard,
+  Moon,
+  Sun
 } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useAuth } from '../../application/contexts/AuthContext';
+import { useTheme } from '../../application/contexts/ThemeContext';
 import { NovidadesButton, NovidadesPanel } from './novidades/NovidadesPanel';
 import { useNovidades } from './novidades/useNovidades';
 import './Layout.css';
@@ -27,6 +30,8 @@ export function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout, isSecretaria, onboardingPendente } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
+  const themeLabel = isDark ? 'Modo claro' : 'Modo escuro';
   const mostrarAvisoOnboarding = onboardingPendente && !isSecretaria && location.pathname !== '/dashboard';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
@@ -58,8 +63,15 @@ export function Layout() {
   return (
     <div className="layout-container animate-fade-in">
       <div className="mobile-header">
-        <img src="/odontech_logo_horizontal_azul.svg" alt="OdonTech" className="mobile-logo" />
+        <img
+          src={isDark ? '/odontech_logo_horizontal_branco.svg' : '/odontech_logo_horizontal_azul.svg'}
+          alt="OdonTech"
+          className="mobile-logo"
+        />
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <button className="mobile-menu-btn" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel}>
+            {isDark ? <Sun size={22} /> : <Moon size={22} />}
+          </button>
           <NovidadesButton total={novidades.total} onClick={openNovidades} className="nov-mobile-btn" />
           <button className="mobile-menu-btn" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -164,6 +176,16 @@ export function Layout() {
             className="nav-item w-full nav-item-button"
             showLabel={!isSidebarCollapsed}
           />
+
+          <button
+            className="nav-item w-full nav-item-button"
+            onClick={toggleTheme}
+            title={themeLabel}
+            aria-label={themeLabel}
+          >
+            {isDark ? <Sun className="nav-icon" /> : <Moon className="nav-icon" />}
+            {!isSidebarCollapsed && <span>{themeLabel}</span>}
+          </button>
 
           <button
             className="nav-item w-full"

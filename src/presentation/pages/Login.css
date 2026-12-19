@@ -209,13 +209,13 @@
 }
 
 .login-input-wrapper input::placeholder {
-  color: #94a3b8;
+  color: var(--text-subtle);
 }
 
 .login-error {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fee2e2;
+  background: var(--danger-softer);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
   padding: 10px 14px;
   border-radius: 8px;
   font-size: 0.85rem;
